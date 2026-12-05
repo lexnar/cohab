@@ -39,9 +39,9 @@ export default async function ChorePage({ params, searchParams }: { params: Prom
                 </span>
                 {h.user_id === user.id && (
                   <form action={undoCompletion.bind(null, h.id, `/chore/${id}`)}>
-                    <button type="submit" className="link small">
+                    <Submit className="link small">
                       Undo
-                    </button>
+                    </Submit>
                   </form>
                 )}
               </li>
@@ -122,9 +122,9 @@ export default async function ChorePage({ params, searchParams }: { params: Prom
       )}
 
       <form action={archiveChore.bind(null, c.id)}>
-        <button type="submit" className="link">
+        <Submit className="link">
           Remove this chore
-        </button>
+        </Submit>
       </form>
     </Shell>
   );

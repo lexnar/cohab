@@ -42,11 +42,17 @@ export async function createHome(formData: FormData) {
   if (error || !homeId) throw new Error("Couldn't create the home. Try again.");
 
   const template = TEMPLATES[str(formData, "template")] ?? TEMPLATES.traced;
-  for (const [i, f] of template.floors.entries()) {
-    const { data: floor } = await supabase.from("floors").insert({ home_id: homeId, name: f.name, position: i, width: f.width, height: f.height }).select("id").single();
-    if (!floor) continue;
-    await supabase.from("rooms").insert(f.rooms.map((r) => ({ home_id: homeId, floor_id: floor.id, number: r.number ?? null, name: r.name ?? "", kind: r.kind ?? "room", x: r.x, y: r.y, w: r.w, h: r.h })));
-  }
+  // All floors in one go, then all rooms in one go, so setup takes a moment, not ten.
+  const { data: floors, error: floorError } = await supabase
+    .from("floors")
+    .insert(template.floors.map((f, i) => ({ home_id: homeId, name: f.name, position: i, width: f.width, height: f.height })))
+    .select("id, position");
+  if (floorError) throw new Error("Couldn't add the floor plan. Try again.");
+  const rooms = template.floors.flatMap((f, i) => {
+    const floorId = floors?.find((x) => x.position === i)?.id;
+    return floorId ? f.rooms.map((r) => ({ home_id: homeId, floor_id: floorId, number: r.number ?? null, name: r.name ?? "", kind: r.kind ?? "room", x: r.x, y: r.y, w: r.w, h: r.h })) : [];
+  });
+  if (rooms.length) await supabase.from("rooms").insert(rooms);
   const picked = formData.getAll("starter").map(String);
   const starters = picked.length ? STARTER_CHORES.filter((c) => picked.includes(c.name)) : STARTER_CHORES.filter((c) => c.on);
   if (starters.length) await supabase.from("chores").insert(starters.map((c) => ({ home_id: homeId, name: c.name, kind: c.kind, every_days: c.every_days, level: c.level, created_by: user.id })));

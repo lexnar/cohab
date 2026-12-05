@@ -98,9 +98,9 @@ export default async function SettlePage({ params }: { params: Promise<{ id: str
       {everyone && !c.settled && middle != null && (
         <div className="stack">
           <form action={propose.bind(null, id, middle)}>
-            <button type="submit" className="btn primary block" aria-pressed={Number(myProp?.level) === middle}>
+            <Submit className="btn primary block" aria-pressed={Number(myProp?.level) === middle}>
               Meet in the middle ({levelName(middle)})
-            </button>
+            </Submit>
           </form>
           <div className="grid2">
             {members
@@ -109,23 +109,23 @@ export default async function SettlePage({ params }: { params: Promise<{ id: str
                 const r = ratings?.find((x) => x.user_id === m.id);
                 return r ? (
                   <form key={m.id} action={propose.bind(null, id, r.level)}>
-                    <button type="submit" className="btn block">
+                    <Submit className="btn block">
                       Go with {m.display_name || "theirs"}&apos;s
-                    </button>
+                    </Submit>
                   </form>
                 ) : null;
               })}
             <form action={toggleTalk.bind(null, id, !c.talk_in_person)}>
-              <button type="submit" className="btn block" aria-pressed={c.talk_in_person}>
+              <Submit className="btn block" aria-pressed={c.talk_in_person}>
                 {c.talk_in_person ? "Saved for in person" : "Talk in person"}
-              </button>
+              </Submit>
             </form>
           </div>
           {mine && myProp && Number(myProp.level) !== mine.level && (
             <form action={propose.bind(null, id, mine.level)}>
-              <button type="submit" className="link">
+              <Submit className="link">
                 Go back to my own rating
-              </button>
+              </Submit>
             </form>
           )}
           <p className="muted small center">No rush. It&apos;s settled once you all pick the same thing. Until then it counts as the middle.</p>
@@ -134,9 +134,9 @@ export default async function SettlePage({ params }: { params: Promise<{ id: str
 
       {c.settled && (
         <form action={unsettle.bind(null, id)}>
-          <button type="submit" className="link">
+          <Submit className="link">
             Reopen this one
-          </button>
+          </Submit>
         </form>
       )}
     </Shell>

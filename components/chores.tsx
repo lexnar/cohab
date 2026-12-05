@@ -3,6 +3,7 @@ import { completeChore, toggleFlag } from "@/app/actions";
 import { nameOf, roomLabel, type ChoreState, type Profile, type Room } from "@/lib/home";
 import { lastDoneLabel } from "@/lib/time";
 import { CheckIcon, FlagIcon, WeightIcon } from "./icons";
+import { Submit } from "./client";
 
 // One chore: what it is, a plain "last done" line, who it's weighing on, a big check
 // button, and (for chores, not must-dos) the "bugging me" flag.
@@ -41,9 +42,9 @@ export function ChoreCard({
           </span>
         </span>
         <form action={completeChore.bind(null, c.id, back)} style={{ marginLeft: "auto" }}>
-          <button type="submit" className={`check${doneToday ? " done" : ""}`} aria-label={`Mark ${c.name} done`}>
+          <Submit className={`check${doneToday ? " done" : ""}`} aria-label={`Mark ${c.name} done`}>
             <CheckIcon />
-          </button>
+          </Submit>
         </form>
       </div>
       {(others.length > 0 || c.kind === "chore") && (
@@ -56,10 +57,10 @@ export function ChoreCard({
           ))}
           {c.kind === "chore" && (mine || (flagsLeft ?? 0) > 0) && (
             <form action={toggleFlag.bind(null, c.id)}>
-              <button type="submit" className="flag" aria-pressed={mine}>
+              <Submit className="flag" aria-pressed={mine}>
                 <FlagIcon on={mine} />
                 {mine ? "Bugging me" : "Bugging me?"}
-              </button>
+              </Submit>
             </form>
           )}
         </div>
@@ -84,9 +85,9 @@ export function MustDoList({ items, members, meId, back }: { items: ChoreState[]
               <span className="sub">{c.lastDone ? `Last done ${lastDoneLabel(c.lastDone)} · ${nameOf(members, c.lastBy, meId)}` : "Not done yet"}</span>
             </span>
             <form action={completeChore.bind(null, c.id, back)} style={{ marginLeft: "auto" }}>
-              <button type="submit" className="check" aria-label={`Mark ${c.name} done`}>
+              <Submit className="check" aria-label={`Mark ${c.name} done`}>
                 <CheckIcon />
-              </button>
+              </Submit>
             </form>
           </div>
         </div>

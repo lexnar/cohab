@@ -241,3 +241,13 @@ input:focus-visible + .opt { outline: 3px solid var(--accent); }
 .error { color: var(--warm-ink); background: var(--warm); padding: 8px 12px; border-radius: 10px; font-size: 0.9em; }
 input:checked + .pen { box-shadow: 0 0 0 3px var(--ink); }
 input:focus-visible + .pen { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* Working on it: buttons dim and the check circle shows a soft ring while saving. */
+[aria-busy="true"] { cursor: progress; }
+button[aria-busy="true"] { opacity: 0.7; }
+.check[aria-busy="true"] { border-color: var(--ok); border-style: dashed; animation: spin 1.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading { min-height: 50dvh; display: grid; place-items: center; align-content: center; gap: 16px; }
+.breathe { width: 44px; height: 44px; border-radius: 50%; background: var(--accent); opacity: 0.35; animation: breathe 1.6s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.25); opacity: 0.7; } }
+@media (prefers-reduced-motion: reduce) { .check[aria-busy="true"], .breathe { animation: none; } }

@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
+import { useFormStatus } from "react-dom";
 import { sendFeedback, type FeedbackState } from "@/app/actions";
 
 // Pulls in the other person's changes when you come back to the app.
@@ -90,12 +91,13 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
   );
 }
 
-// A submit button that shows it's working, for forms that run a server action.
-export function Submit({ children, className = "btn primary", pendingText }: { children: React.ReactNode; className?: string; pendingText?: string }) {
-  const [busy, setBusy] = useState(false);
+// A submit button that shows it's working the moment it's tapped, and can't be tapped
+// twice. Works inside any form that runs a server action.
+export function Submit({ children, className = "btn primary", pendingText, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement> & { pendingText?: string }) {
+  const { pending } = useFormStatus();
   return (
-    <button type="submit" className={className} disabled={busy} onClick={(e) => { if ((e.currentTarget.form?.checkValidity() ?? true)) setTimeout(() => setBusy(true), 0); }}>
-      {busy && pendingText ? pendingText : children}
+    <button type="submit" className={className} disabled={pending} aria-busy={pending} {...rest}>
+      {pending && pendingText ? pendingText : children}
     </button>
   );
 }

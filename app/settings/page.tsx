@@ -99,9 +99,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </Link>
 
       <form action="/auth/signout" method="post">
-        <button type="submit" className="link">
+        <Submit className="link">
           Sign out
-        </button>
+        </Submit>
       </form>
     </Shell>
   );

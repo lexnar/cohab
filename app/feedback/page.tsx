@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { markFeedback } from "../actions";
-import { CopyButton } from "@/components/client";
+import { CopyButton, Submit } from "@/components/client";
 import { Back, Shell } from "@/components/shell";
 import { loadMe, nameOf } from "@/lib/home";
 import { createClient } from "@/lib/supabase/server";
@@ -27,9 +27,9 @@ export default async function FeedbackPage() {
         </span>
         <p style={{ whiteSpace: "pre-wrap" }}>{f.body}</p>
         <form action={markFeedback.bind(null, f.id, f.status !== "done")}>
-          <button type="submit" className="link small">
+          <Submit className="link small">
             {f.status === "done" ? "Move back to open" : "Mark as handled"}
-          </button>
+          </Submit>
         </form>
       </div>
     ));

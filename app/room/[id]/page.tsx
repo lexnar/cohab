@@ -89,9 +89,9 @@ export default async function RoomPage({ params }: { params: Promise<{ id: strin
             {unplaced.map((c) => (
               <form key={c.id} action={assignRoom.bind(null, c.id, room.id)} className="row between">
                 <span>{c.name}</span>
-                <button type="submit" className="btn small outline">
+                <Submit className="btn small outline">
                   Put it here
-                </button>
+                </Submit>
               </form>
             ))}
           </div>

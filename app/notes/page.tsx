@@ -5,6 +5,7 @@ import { LockIcon, MailIcon, PenIcon } from "@/components/icons";
 import { Shell } from "@/components/shell";
 import { aboutChores, loadMe, loadNotesFor, nameOf, signedImage } from "@/lib/home";
 import { lastDoneLabel } from "@/lib/time";
+import { Submit } from "@/components/client";
 
 export const metadata = { title: "Notes · CoHab" };
 
@@ -68,9 +69,9 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
                 <MailIcon />
                 <strong style={{ fontWeight: 600 }}>{nameOf(members, n.from_id)} left you something</strong>
               </span>
-              <button type="submit" className="btn small primary">
+              <Submit className="btn small primary">
                 Open it
-              </button>
+              </Submit>
             </form>
           ))}
           {locked.length > 0 && notes.next && (
@@ -113,9 +114,9 @@ export default async function NotesPage({ searchParams }: { searchParams: Promis
               </span>
               {!n.opened_at && (
                 <form action={unsendNote.bind(null, n.id)}>
-                  <button type="submit" className="link small">
+                  <Submit className="link small">
                     Unsend
-                  </button>
+                  </Submit>
                 </form>
               )}
             </span>

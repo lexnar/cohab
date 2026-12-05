@@ -5,6 +5,7 @@ import { CheckIcon, MailIcon } from "@/components/icons";
 import { Shell } from "@/components/shell";
 import { aboutChores, loadHouse, loadMe, loadNotesFor, nameOf } from "@/lib/home";
 import { safeNext } from "@/lib/safe";
+import { Submit } from "@/components/client";
 
 export const metadata = { title: "Done · CoHab" };
 
@@ -61,9 +62,9 @@ export default async function DonePage({ searchParams }: { searchParams: Promise
       <div className="grid2" style={{ marginTop: "auto" }}>
         {sp.d ? (
           <form action={undoCompletion.bind(null, sp.d, back)}>
-            <button type="submit" className="btn block">
+            <Submit className="btn block">
               Undo
-            </button>
+            </Submit>
           </form>
         ) : (
           <span />
