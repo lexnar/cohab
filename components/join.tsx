@@ -7,10 +7,6 @@ export function JoinForm() {
   const [state, action, pending] = useActionState<JoinState, FormData>(joinHome, {});
   return (
     <form action={action} className="form">
-      <label className="label" htmlFor="j-name">
-        What should we call you?
-      </label>
-      <input id="j-name" name="display_name" className="field" maxLength={40} autoComplete="given-name" />
       <label className="label" htmlFor="j-code">
         Home code
       </label>

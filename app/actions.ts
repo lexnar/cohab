@@ -23,24 +23,34 @@ const num = (fd: FormData, k: string) => {
 
 // Setting up ------------------------------------------------------------------------------
 
+// The first name Google (or the email address) gives us, so nobody has to type it.
+async function firstNameFromAccount() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  const meta = (data.user?.user_metadata ?? {}) as Record<string, string | undefined>;
+  const full = meta.given_name || meta.full_name || meta.name || "";
+  return full.trim().split(/\s+/)[0]?.slice(0, 40) ?? "";
+}
+
+// One tap: the traced floor plan and the usual starter chores. Everything can change later.
 export async function createHome(formData: FormData) {
   const { user } = await loadMe();
   if (!user) redirect("/");
   const supabase = await createClient();
-  const name = str(formData, "name", 60) || "Home";
+  const name = str(formData, "name", 60) || "Our place";
   const { data: homeId, error } = await supabase.rpc("create_home", { home_name: name });
   if (error || !homeId) throw new Error("Couldn't create the home. Try again.");
 
-  const template = TEMPLATES[str(formData, "template")] ?? TEMPLATES.simple;
+  const template = TEMPLATES[str(formData, "template")] ?? TEMPLATES.traced;
   for (const [i, f] of template.floors.entries()) {
     const { data: floor } = await supabase.from("floors").insert({ home_id: homeId, name: f.name, position: i, width: f.width, height: f.height }).select("id").single();
     if (!floor) continue;
     await supabase.from("rooms").insert(f.rooms.map((r) => ({ home_id: homeId, floor_id: floor.id, number: r.number ?? null, name: r.name ?? "", kind: r.kind ?? "room", x: r.x, y: r.y, w: r.w, h: r.h })));
   }
   const picked = formData.getAll("starter").map(String);
-  const starters = STARTER_CHORES.filter((c) => picked.includes(c.name));
+  const starters = picked.length ? STARTER_CHORES.filter((c) => picked.includes(c.name)) : STARTER_CHORES.filter((c) => c.on);
   if (starters.length) await supabase.from("chores").insert(starters.map((c) => ({ home_id: homeId, name: c.name, kind: c.kind, every_days: c.every_days, level: c.level, created_by: user.id })));
-  const display = str(formData, "display_name", 40);
+  const display = str(formData, "display_name", 40) || (await firstNameFromAccount());
   if (display) await supabase.from("profiles").update({ display_name: display }).eq("id", user.id);
   refresh();
   redirect("/");
@@ -51,7 +61,7 @@ export async function joinHome(_prev: JoinState, formData: FormData): Promise<Jo
   const { user } = await loadMe();
   if (!user) return { error: "Sign in first." };
   const supabase = await createClient();
-  const display = str(formData, "display_name", 40);
+  const display = str(formData, "display_name", 40) || (await firstNameFromAccount());
   if (display) await supabase.from("profiles").update({ display_name: display }).eq("id", user.id);
   const { data } = await supabase.rpc("join_home", { code: str(formData, "code", 12) });
   if (!data) return { error: "That code didn't match a home. Check it with whoever sent it." };
