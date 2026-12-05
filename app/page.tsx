@@ -8,7 +8,6 @@ import { Shell } from "@/components/shell";
 import { SignInForm } from "@/components/sign-in";
 import { aboutChores, loadHouse, loadMe, loadNotesFor, nameOf } from "@/lib/home";
 import { supabaseConfigured } from "@/lib/supabase/env";
-import { googleSignInEnabled } from "@/lib/supabase/providers";
 import { STARTER_CHORES, TEMPLATES } from "@/lib/template";
 import { greeting } from "@/lib/time";
 
@@ -17,7 +16,7 @@ export const dynamic = "force-dynamic";
 export default async function HomePage() {
   if (!supabaseConfigured) return <NotSetUp />;
   const { user, me, home, members } = await loadMe();
-  if (!user) return <Welcome google={await googleSignInEnabled()} />;
+  if (!user) return <Welcome google />;
   if (!home) return <Onboarding />;
 
   const [house, notes] = await Promise.all([loadHouse(home.id, user.id, members.length), loadNotesFor(home.id, user.id)]);
