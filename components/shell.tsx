@@ -1,0 +1,48 @@
+import Link from "next/link";
+import { loadMe, loadNotesFor } from "@/lib/home";
+import { RefreshOnFocus, TweakButton } from "./client";
+import { HomeIcon, HouseIcon, Logo, NotesIcon, TuneIcon } from "./icons";
+
+type Tab = "home" | "house" | "notes" | "tune" | null;
+
+// The frame around every signed-in screen: nav (bottom on phones, a rail on tablets and
+// laptops), the tweak button, and refreshing when you come back to the app.
+export async function Shell({ active, wide, children }: { active: Tab; wide?: boolean; children: React.ReactNode }) {
+  const { home, user } = await loadMe();
+  const notes = home && user ? await loadNotesFor(home.id, user.id) : null;
+  const notesDot = Boolean(notes && notes.ready.length);
+  const item = (tab: Tab, href: string, label: string, icon: React.ReactNode, dot = false) => (
+    <Link href={href} aria-current={active === tab ? "page" : undefined}>
+      {icon}
+      {label}
+      {dot && <span className="dot" aria-label="something new" />}
+    </Link>
+  );
+  return (
+    <div className="app">
+      <nav className="nav" aria-label="Main">
+        <span className="brand" aria-hidden>
+          <Logo />
+        </span>
+        {item("home", "/", "Home", <HomeIcon size={26} />)}
+        {item("house", "/house", "House", <HouseIcon size={26} />)}
+        {item("notes", "/notes", "Notes", <NotesIcon size={26} />, notesDot)}
+        {item("tune", "/tune", "Tune", <TuneIcon size={26} />)}
+      </nav>
+      <main className={`main${wide ? " wide" : ""}`}>{children}</main>
+      {home && <TweakButton />}
+      <RefreshOnFocus />
+    </div>
+  );
+}
+
+export function Back({ href, label }: { href: string; label: string }) {
+  return (
+    <Link href={href} className="link row" style={{ alignSelf: "flex-start", minHeight: 44, fontWeight: 500 }}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" aria-hidden>
+        <path d="M15 6l-6 6 6 6" />
+      </svg>
+      {label}
+    </Link>
+  );
+}

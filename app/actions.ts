@@ -1,0 +1,288 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { loadHouse, loadMe, loadNotesFor } from "@/lib/home";
+import { createClient } from "@/lib/supabase/server";
+import { STARTER_CHORES, TEMPLATES } from "@/lib/template";
+import { earnedCredits } from "@/lib/value";
+
+const refresh = () => revalidatePath("/", "layout");
+
+async function ctx() {
+  const { user, home, members, me } = await loadMe();
+  if (!user || !home) redirect("/");
+  return { supabase: await createClient(), userId: user.id, home, members, me };
+}
+
+const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? "").trim().slice(0, max);
+const num = (fd: FormData, k: string) => {
+  const v = String(fd.get(k) ?? "");
+  return v === "" || v === "none" ? null : Number(v);
+};
+
+// Setting up ------------------------------------------------------------------------------
+
+export async function createHome(formData: FormData) {
+  const { user } = await loadMe();
+  if (!user) redirect("/");
+  const supabase = await createClient();
+  const name = str(formData, "name", 60) || "Home";
+  const { data: homeId, error } = await supabase.rpc("create_home", { home_name: name });
+  if (error || !homeId) throw new Error("Couldn't create the home. Try again.");
+
+  const template = TEMPLATES[str(formData, "template")] ?? TEMPLATES.simple;
+  for (const [i, f] of template.floors.entries()) {
+    const { data: floor } = await supabase.from("floors").insert({ home_id: homeId, name: f.name, position: i, width: f.width, height: f.height }).select("id").single();
+    if (!floor) continue;
+    await supabase.from("rooms").insert(f.rooms.map((r) => ({ home_id: homeId, floor_id: floor.id, number: r.number ?? null, name: r.name ?? "", kind: r.kind ?? "room", x: r.x, y: r.y, w: r.w, h: r.h })));
+  }
+  const picked = formData.getAll("starter").map(String);
+  const starters = STARTER_CHORES.filter((c) => picked.includes(c.name));
+  if (starters.length) await supabase.from("chores").insert(starters.map((c) => ({ home_id: homeId, name: c.name, kind: c.kind, every_days: c.every_days, level: c.level, created_by: user.id })));
+  const display = str(formData, "display_name", 40);
+  if (display) await supabase.from("profiles").update({ display_name: display }).eq("id", user.id);
+  refresh();
+  redirect("/");
+}
+
+export type JoinState = { error?: string };
+export async function joinHome(_prev: JoinState, formData: FormData): Promise<JoinState> {
+  const { user } = await loadMe();
+  if (!user) return { error: "Sign in first." };
+  const supabase = await createClient();
+  const display = str(formData, "display_name", 40);
+  if (display) await supabase.from("profiles").update({ display_name: display }).eq("id", user.id);
+  const { data } = await supabase.rpc("join_home", { code: str(formData, "code", 12) });
+  if (!data) return { error: "That code didn't match a home. Check it with whoever sent it." };
+  refresh();
+  redirect("/");
+}
+
+// Doing chores -----------------------------------------------------------------------------
+
+export async function completeChore(choreId: string, back: string) {
+  const { supabase, userId, home, members } = await ctx();
+  const house = await loadHouse(home.id, userId, members.length);
+  const c = house.chores.find((x) => x.id === choreId);
+  if (!c) redirect(back);
+  const credits = earnedCredits({ chore: c, base: c.base, flaggers: c.flaggedBy.length, members: members.length, timesToday: c.timesToday, lastDone: c.lastDone, now: Date.now() });
+  const before = await loadNotesFor(home.id, userId);
+  const { data: done } = await supabase.from("completions").insert({ home_id: home.id, chore_id: c.id, user_id: userId, credits }).select("id").single();
+  // Done, so nobody needs to be bugged by it anymore.
+  await supabase.from("flags").delete().eq("chore_id", c.id);
+  const after = await loadNotesFor(home.id, userId);
+  const opened = after.ready.filter((id) => !before.ready.includes(id)).length;
+  refresh();
+  if (c.kind === "obligation") redirect(back);
+  redirect(`/done?c=${c.id}&d=${done?.id ?? ""}&o=${opened}&back=${encodeURIComponent(back)}`);
+}
+
+export async function undoCompletion(id: string, back: string) {
+  const { supabase } = await ctx();
+  await supabase.from("completions").delete().eq("id", id);
+  refresh();
+  redirect(back);
+}
+
+export async function toggleFlag(choreId: string) {
+  const { supabase, userId, home, members } = await ctx();
+  const house = await loadHouse(home.id, userId, members.length);
+  const c = house.chores.find((x) => x.id === choreId);
+  if (!c || c.kind !== "chore") return;
+  if (c.flaggedBy.includes(userId)) {
+    await supabase.from("flags").delete().eq("chore_id", choreId).eq("user_id", userId);
+  } else if (house.flagsLeft > 0) {
+    // Clear an old, faded flag of mine on this chore first, then flag it fresh.
+    await supabase.from("flags").delete().eq("chore_id", choreId).eq("user_id", userId);
+    await supabase.from("flags").insert({ chore_id: choreId, user_id: userId, home_id: home.id });
+  }
+  refresh();
+}
+
+// Chores and rooms --------------------------------------------------------------------------
+
+function choreFields(formData: FormData) {
+  const kind = str(formData, "kind") === "obligation" ? "obligation" : "chore";
+  const level = Math.min(4, Math.max(1, Number(formData.get("level") ?? 2) || 2));
+  const room = str(formData, "room_id");
+  return { name: str(formData, "name", 80), kind, every_days: num(formData, "every_days"), level, room_id: room && room !== "none" ? room : null };
+}
+
+export async function addChore(formData: FormData) {
+  const { supabase, userId, home } = await ctx();
+  const f = choreFields(formData);
+  if (!f.name) return;
+  await supabase.from("chores").insert({ ...f, home_id: home.id, created_by: userId });
+  refresh();
+}
+
+export async function updateChore(id: string, formData: FormData) {
+  const { supabase } = await ctx();
+  const f = choreFields(formData);
+  if (!f.name) return;
+  const custom = num(formData, "custom_value");
+  await supabase.from("chores").update({ ...f, custom_value: custom && custom > 0 ? Math.min(40, custom) : null }).eq("id", id);
+  refresh();
+  redirect(`/chore/${id}?saved=1`);
+}
+
+export async function archiveChore(id: string) {
+  const { supabase } = await ctx();
+  await supabase.from("chores").update({ archived: true }).eq("id", id);
+  refresh();
+  redirect("/house");
+}
+
+export async function assignRoom(choreId: string, roomId: string) {
+  const { supabase } = await ctx();
+  await supabase.from("chores").update({ room_id: roomId }).eq("id", choreId);
+  refresh();
+}
+
+export async function renameRoom(id: string, formData: FormData) {
+  const { supabase } = await ctx();
+  await supabase.from("rooms").update({ name: str(formData, "name", 40) }).eq("id", id);
+  refresh();
+}
+
+// Tuning values ---------------------------------------------------------------------------
+
+export async function rateChore(formData: FormData) {
+  const { supabase, userId, home } = await ctx();
+  const choreId = str(formData, "chore_id");
+  const level = Number(formData.get("level"));
+  const n = Number(formData.get("n") ?? 0);
+  const skip = str(formData, "skip", 4000);
+  if (choreId && level >= 1 && level <= 4) {
+    await supabase.from("ratings").upsert({ chore_id: choreId, user_id: userId, home_id: home.id, level, reason: str(formData, "reason", 140), updated_at: new Date().toISOString() });
+  }
+  refresh();
+  const back = str(formData, "back");
+  if (back) redirect(back);
+  redirect(`/tune/rate?n=${n + 1}${skip ? `&skip=${skip}` : ""}`);
+}
+
+// Each person's latest proposal. When everyone's match, the chore is settled.
+export async function propose(choreId: string, level: number) {
+  const { supabase, userId, home, members } = await ctx();
+  await supabase.from("proposals").upsert({ chore_id: choreId, user_id: userId, home_id: home.id, level, updated_at: new Date().toISOString() });
+  const [{ data: props }, { data: ratings }] = await Promise.all([
+    supabase.from("proposals").select("user_id, level").eq("chore_id", choreId),
+    supabase.from("ratings").select("user_id, level").eq("chore_id", choreId),
+  ]);
+  // Someone who hasn't proposed anything yet still stands by their own rating.
+  const stance = members.map((m) => Number(props?.find((p) => p.user_id === m.id)?.level ?? ratings?.find((r) => r.user_id === m.id)?.level ?? NaN));
+  if (stance.every((s) => s === stance[0] && !Number.isNaN(s))) {
+    await supabase.from("chores").update({ settled_level: stance[0], talk_in_person: false }).eq("id", choreId);
+  }
+  refresh();
+}
+
+export async function toggleTalk(choreId: string, on: boolean) {
+  const { supabase } = await ctx();
+  await supabase.from("chores").update({ talk_in_person: on }).eq("id", choreId);
+  refresh();
+}
+
+export async function unsettle(choreId: string) {
+  const { supabase } = await ctx();
+  await supabase.from("chores").update({ settled_level: null }).eq("id", choreId);
+  await supabase.from("proposals").delete().eq("chore_id", choreId);
+  refresh();
+}
+
+export async function addComment(choreId: string, formData: FormData) {
+  const { supabase, userId, home } = await ctx();
+  const body = str(formData, "body", 500);
+  if (body) await supabase.from("chore_comments").insert({ chore_id: choreId, home_id: home.id, user_id: userId, body });
+  refresh();
+}
+
+// Notes ------------------------------------------------------------------------------------
+
+export type NoteState = { error?: string };
+export async function sendNote(_prev: NoteState, formData: FormData): Promise<NoteState> {
+  const { supabase, userId, home, members } = await ctx();
+  const to = str(formData, "to");
+  if (!members.some((m) => m.id === to && m.id !== userId)) return { error: "Pick who it's for." };
+  const kind = (["text", "drawing", "photo", "coupon"] as const).find((k) => k === str(formData, "kind")) ?? "text";
+  const body = str(formData, "body", 1000);
+  const cost = Math.min(40, Math.max(0, Number(formData.get("cost") ?? 2) || 0));
+  let image_path: string | null = null;
+  const file = formData.get("image");
+  if ((kind === "drawing" || kind === "photo") && file instanceof File && file.size > 0) {
+    if (file.size > 5_500_000) return { error: "That picture is too big. Try a smaller one." };
+    const ext = file.type === "image/png" ? "png" : "jpg";
+    image_path = `${home.id}/${crypto.randomUUID()}.${ext}`;
+    const { error } = await supabase.storage.from("notes").upload(image_path, file, { contentType: file.type || "image/jpeg" });
+    if (error) return { error: "The picture didn't upload. Try again." };
+  }
+  if (!body && !image_path) return { error: kind === "drawing" ? "Draw something first." : kind === "photo" ? "Pick a photo first." : "Write something first." };
+  const { error } = await supabase.from("notes").insert({ home_id: home.id, from_id: userId, to_id: to, kind, body, image_path, cost });
+  if (error) return { error: "That didn't send. Try again." };
+  refresh();
+  redirect("/notes?tab=sent&sent=1");
+}
+
+export async function openNote(id: string) {
+  const { supabase, userId, home } = await ctx();
+  const notes = await loadNotesFor(home.id, userId);
+  const n = notes.received.find((x) => x.id === id);
+  if (n && (notes.ready.includes(id) || n.cost === 0)) {
+    await supabase.from("notes").update({ opened_at: new Date().toISOString() }).eq("id", id);
+  }
+  refresh();
+  redirect(`/notes?open=${id}`);
+}
+
+export async function unsendNote(id: string) {
+  const { supabase } = await ctx();
+  await supabase.from("notes").delete().eq("id", id);
+  refresh();
+}
+
+// Settings and feedback --------------------------------------------------------------------
+
+export async function saveSettings(formData: FormData) {
+  const { supabase, userId } = await ctx();
+  const color = str(formData, "color");
+  await supabase
+    .from("profiles")
+    .update({
+      display_name: str(formData, "display_name", 40),
+      color: ["teal", "purple", "rust", "blue", "charcoal"].includes(color) ? color : "teal",
+      big_text: formData.get("big_text") === "on",
+      one_at_a_time: formData.get("one_at_a_time") === "on",
+      show_heat: formData.get("show_heat") === "on",
+      show_streak: formData.get("show_streak") === "on",
+    })
+    .eq("id", userId);
+  refresh();
+  redirect("/settings?saved=1");
+}
+
+export async function renameHome(formData: FormData) {
+  const { supabase, home } = await ctx();
+  const name = str(formData, "name", 60);
+  if (name) await supabase.from("homes").update({ name }).eq("id", home.id);
+  refresh();
+}
+
+export type FeedbackState = { sent?: boolean; error?: string };
+export async function sendFeedback(_prev: FeedbackState, formData: FormData): Promise<FeedbackState> {
+  const { supabase, userId, home } = await ctx();
+  const body = str(formData, "body", 2000);
+  if (!body) return { error: "Write a few words first." };
+  const { error } = await supabase.from("feedback").insert({ home_id: home.id, user_id: userId, body, page: str(formData, "page", 200) });
+  if (error) return { error: "That didn't send. Try again." };
+  refresh();
+  return { sent: true };
+}
+
+export async function markFeedback(id: string, done: boolean) {
+  const { supabase } = await ctx();
+  await supabase.from("feedback").update({ status: done ? "done" : "open" }).eq("id", id);
+  refresh();
+}
+
