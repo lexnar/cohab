@@ -12,11 +12,11 @@ import { greeting } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ setup?: string }> }) {
   if (!supabaseConfigured) return <NotSetUp />;
   const { user, me, home, members } = await loadMe();
   if (!user) return <Welcome google />;
-  if (!home) return <Onboarding />;
+  if (!home) return <Onboarding problem={(await searchParams).setup} />;
 
   const [house, notes] = await Promise.all([loadHouse(home.id, user.id, members.length), loadNotesFor(home.id, user.id)]);
   const show = me?.one_at_a_time ? 1 : 3;
@@ -153,13 +153,19 @@ function Welcome({ google }: { google: boolean }) {
   );
 }
 
-function Onboarding() {
+function Onboarding({ problem }: { problem?: string }) {
   return (
     <main className="main">
       <div className="stack" style={{ gap: 6, marginTop: 24 }}>
         <h1>You&rsquo;re in</h1>
         <p className="muted">One tap sets up your house. You can change anything later.</p>
       </div>
+      {problem && (
+        <div className="error stack" style={{ gap: 4 }}>
+          <strong>Setup didn&rsquo;t finish. Nothing&rsquo;s broken on your end.</strong>
+          <span>Send this to Claude: {problem}</span>
+        </div>
+      )}
       <form action={createHome}>
         <Submit className="btn primary block" pendingText="Setting up your house…">
           Set up our house
