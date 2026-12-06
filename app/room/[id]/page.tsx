@@ -22,7 +22,7 @@ export default async function RoomPage({ params }: { params: Promise<{ id: strin
   const resting = here.filter((c) => c.kind === "chore" && !waiting.includes(c));
   const mustDo = here.filter((c) => c.kind === "obligation" && c.due);
   const back = `/room/${id}`;
-  const unplaced = house.chores.filter((c) => !c.room_id);
+  const unplaced = house.chores.filter((c) => !c.room_id && !c.tank_id && !c.pet_id && !c.details?.area);
 
   return (
     <Shell active="house">

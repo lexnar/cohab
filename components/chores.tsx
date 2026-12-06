@@ -27,7 +27,7 @@ export function ChoreCard({
   const others = c.flaggedBy.filter((id) => id !== meId);
   const mine = c.flaggedBy.includes(meId);
   const room = showRoom && rooms ? rooms.find((r) => r.id === c.room_id) : null;
-  const last = c.lastDone ? `Last done ${lastDoneLabel(c.lastDone)} · ${nameOf(members, c.lastBy, meId)}` : "Not done yet";
+  const last = c.lastDone ? `Last done ${lastDoneLabel(c.lastDone)} · ${nameOf(members, c.lastBy, meId, c.lastByName)}` : "Not done yet";
   const doneToday = !c.due && c.lastDone && c.every_days === 1;
   return (
     <div className={`chore${others.length ? " weighing" : ""}`}>
@@ -82,7 +82,7 @@ export function MustDoList({ items, members, meId, back }: { items: ChoreState[]
               <Link href={`/chore/${c.id}`} className="name">
                 {c.name}
               </Link>
-              <span className="sub">{c.lastDone ? `Last done ${lastDoneLabel(c.lastDone)} · ${nameOf(members, c.lastBy, meId)}` : "Not done yet"}</span>
+              <span className="sub">{c.lastDone ? `Last done ${lastDoneLabel(c.lastDone)} · ${nameOf(members, c.lastBy, meId, c.lastByName)}` : "Not done yet"}</span>
             </span>
             <form action={completeChore.bind(null, c.id, back)} style={{ marginLeft: "auto" }}>
               <Submit className="check" aria-label={`Mark ${c.name} done`}>

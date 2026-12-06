@@ -109,8 +109,8 @@ p { margin: 0; }
 .nav {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
   background: var(--surface); border-top: 1px solid var(--line);
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
-  padding: 8px max(8px, env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom));
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px;
+  padding: 8px max(6px, env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom));
 }
 .nav a {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
@@ -251,3 +251,11 @@ button[aria-busy="true"] { opacity: 0.7; }
 .breathe { width: 44px; height: 44px; border-radius: 50%; background: var(--accent); opacity: 0.35; animation: breathe 1.6s ease-in-out infinite; }
 @keyframes breathe { 50% { transform: scale(1.25); opacity: 0.7; } }
 @media (prefers-reduced-motion: reduce) { .check[aria-busy="true"], .breathe { animation: none; } }
+
+.petgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 700px) { .petgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .petgrid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.tankgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 700px) { .tankgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .tankgrid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.chore.done-row { background: var(--ok-soft); border-color: var(--ok-soft); }

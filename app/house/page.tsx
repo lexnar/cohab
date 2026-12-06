@@ -25,7 +25,7 @@ export default async function HousePage({ searchParams }: { searchParams: Promis
   const counts: Record<string, number> = {};
   for (const c of house.waiting) if (c.room_id) counts[c.room_id] = (counts[c.room_id] ?? 0) + 1;
   const onFloor = house.waiting.filter((c) => rooms.some((r) => r.id === c.room_id));
-  const nowhere = house.chores.filter((c) => !c.room_id);
+  const nowhere = house.chores.filter((c) => !c.room_id && !c.tank_id && !c.pet_id && !c.details?.area);
 
   return (
     <Shell active="house" wide>

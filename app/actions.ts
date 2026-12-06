@@ -89,7 +89,7 @@ export async function completeChore(choreId: string, back: string) {
   if (!c) redirect(back);
   const credits = earnedCredits({ chore: c, base: c.base, flaggers: c.flaggedBy.length, members: members.length, timesToday: c.timesToday, lastDone: c.lastDone, now: Date.now() });
   const before = await loadNotesFor(home.id, userId);
-  const { data: done } = await supabase.from("completions").insert({ home_id: home.id, chore_id: c.id, user_id: userId, credits }).select("id").single();
+  const { data: done } = await supabase.from("completions").insert({ home_id: home.id, chore_id: c.id, user_id: userId, credits, slot: c.twice ? c.slot : null }).select("id").single();
   // Done, so nobody needs to be bugged by it anymore.
   await supabase.from("flags").delete().eq("chore_id", c.id);
   const after = await loadNotesFor(home.id, userId);
@@ -97,6 +97,19 @@ export async function completeChore(choreId: string, back: string) {
   refresh();
   if (c.kind === "obligation") redirect(back);
   redirect(`/done?c=${c.id}&d=${done?.id ?? ""}&o=${opened}&back=${encodeURIComponent(back)}`);
+}
+
+// "All done" for a group of must-dos (the cats' dinner, a room of tanks). Must-dos earn 1 each
+// and aren't part of the game, so this stays on the same screen.
+export async function completeMany(ids: string[], back: string) {
+  const { supabase, userId, home, members } = await ctx();
+  const house = await loadHouse(home.id, userId, members.length);
+  const rows = house.chores
+    .filter((c) => ids.includes(c.id) && c.due)
+    .map((c) => ({ home_id: home.id, chore_id: c.id, user_id: userId, slot: c.twice ? c.slot : null, credits: earnedCredits({ chore: c, base: c.base, flaggers: c.flaggedBy.length, members: members.length, timesToday: c.timesToday, lastDone: c.lastDone, now: Date.now() }) }));
+  if (rows.length) await supabase.from("completions").insert(rows);
+  refresh();
+  redirect(back);
 }
 
 export async function undoCompletion(id: string, back: string) {
@@ -307,3 +320,31 @@ export async function markFeedback(id: string, done: boolean) {
   refresh();
 }
 
+
+// Pets and tanks ----------------------------------------------------------------------------
+
+export async function addMeasure(petId: string, formData: FormData) {
+  const { supabase, userId, home } = await ctx();
+  const dog = str(formData, "dog", 40);
+  const date = str(formData, "date", 10) || new Date().toISOString().slice(0, 10);
+  const w = Number(formData.get("weight"));
+  const unit = str(formData, "unit") === "kg" ? "kg" : "lb";
+  const kg = w > 0 ? Math.round((unit === "kg" ? w : w * 0.45359237) * 1000) / 1000 : null;
+  const inches = Number(formData.get("inches")) > 0 ? Number(formData.get("inches")) : null;
+  if (!dog || (kg == null && inches == null)) return;
+  await supabase.from("measures").insert({ home_id: home.id, pet_id: petId, dog, date, kg, inches, note: str(formData, "note", 140), orig: w > 0 ? `${w} ${unit}` : "", by_id: userId });
+  refresh();
+}
+
+export async function updatePet(id: string, formData: FormData) {
+  const { supabase } = await ctx();
+  await supabase.from("pets").update({ notes: str(formData, "notes", 2000), spot: str(formData, "spot", 200), bowl: str(formData, "bowl", 200) }).eq("id", id);
+  refresh();
+}
+
+export async function updateTank(id: string, formData: FormData) {
+  const { supabase } = await ctx();
+  const stock = str(formData, "stock", 4000).split("\n").map((x) => x.trim()).filter(Boolean);
+  await supabase.from("tanks").update({ stock, notes: str(formData, "notes", 4000) }).eq("id", id);
+  refresh();
+}

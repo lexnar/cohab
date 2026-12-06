@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { createHome } from "./actions";
-import { ChoreCard, FewThenFold, MustDoList, MustDosCovered } from "@/components/chores";
+import { ChoreCard, FewThenFold, MustDosCovered } from "@/components/chores";
+import { MustDoGroups } from "@/components/pets";
 import { Submit } from "@/components/client";
 import { MailIcon } from "@/components/icons";
 import { JoinForm } from "@/components/join";
 import { Shell } from "@/components/shell";
 import { SignInForm } from "@/components/sign-in";
-import { aboutChores, loadHouse, loadMe, loadNotesFor, nameOf } from "@/lib/home";
+import { aboutChores, groupMustDos, loadHouse, loadMe, loadNotesFor, loadPets, nameOf } from "@/lib/home";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import { greeting } from "@/lib/time";
 
@@ -18,7 +19,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   if (!user) return <Welcome google />;
   if (!home) return <Onboarding problem={(await searchParams).setup} />;
 
-  const [house, notes] = await Promise.all([loadHouse(home.id, user.id, members.length), loadNotesFor(home.id, user.id)]);
+  const [house, notes, { pets }] = await Promise.all([loadHouse(home.id, user.id, members.length), loadNotesFor(home.id, user.id), loadPets(home.id)]);
   const show = me?.one_at_a_time ? 1 : 3;
   const anyObligations = house.chores.some((c) => c.kind === "obligation");
   const firstName = me?.display_name || "there";
@@ -59,7 +60,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             </Link>
           )}
 
-          <MustDoList items={house.mustDo} members={members} meId={user.id} back="/" />
+          <MustDoGroups groups={groupMustDos(house.mustDo, pets)} back="/" />
           {house.mustDo.length === 0 && <MustDosCovered any={anyObligations} />}
 
           <span className="sec">Up next</span>

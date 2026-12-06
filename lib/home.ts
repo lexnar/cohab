@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { createClient } from "./supabase/server";
 import { currentUser } from "./supabase/user";
-import { dayKey, todayKey } from "./time";
+import { dayKey, todayKey, TZ } from "./time";
 import { baseLevel, baseValue, DAY, flagBoost, flagIsLive, isDue, noteQueue, roomHeat, streak, type ChoreLike, type Heat } from "./value";
 
 export type Profile = {
@@ -16,11 +16,27 @@ export type Profile = {
 export type Home = { id: string; name: string; join_code: string };
 export type Floor = { id: string; name: string; position: number; width: number; height: number };
 export type Room = { id: string; floor_id: string; number: number | null; name: string; kind: string; x: number; y: number; w: number; h: number };
-export type Chore = ChoreLike & { id: string; name: string; room_id: string | null; talk_in_person: boolean };
+export type ChoreDetails = { amount?: string; where?: string; note?: string; color?: string; icon?: string; kind?: string; task?: string; freq?: string; action?: string; area?: string; exp?: string; finish?: string };
+export type Chore = ChoreLike & {
+  id: string;
+  name: string;
+  room_id: string | null;
+  talk_in_person: boolean;
+  pet_id: string | null;
+  tank_id: string | null;
+  details: ChoreDetails;
+  twice: boolean;
+};
+export type Pet = { id: string; slug: string; name: string; species: string; born: string | null; notes: string; spot: string; bowl: string; photo: string | null; extra: { siblings?: string[]; colors?: Record<string, number>; sex?: Record<string, string>; relations?: Record<string, string> }; position: number };
+export type Tank = { id: string; slug: string; name: string; area: string; gallons: number | null; length_in: number | null; height_in: number | null; shape: string; level: number; stand: string; stock: string[]; notes: string; position: number };
+export type Measure = { id: string; pet_id: string | null; dog: string; date: string; kg: number | null; inches: number | null; note: string; orig: string };
 
 export type ChoreState = Chore & {
   lastDone: string | null;
   lastBy: string | null;
+  lastByName: string;
+  slot: "am" | "pm" | null; // for twice-a-day: the half of the day it's in now
+  doneSlots: { am: boolean; pm: boolean };
   due: boolean;
   base: number; // hidden from people; used for credits and heat
   value: number; // base with "bugging me" boost
@@ -53,8 +69,14 @@ export const loadMe = cache(async () => {
   return { user, me, home, members };
 });
 
-export const nameOf = (members: Profile[], id: string | null, meId?: string) => {
-  if (!id) return "someone";
+// Morning until noon, evening after, in the home's time zone.
+export function currentSlot(): "am" | "pm" {
+  const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", hourCycle: "h23" }).format(new Date()));
+  return h < 12 ? "am" : "pm";
+}
+
+export const nameOf = (members: Profile[], id: string | null, meId?: string, fallback?: string) => {
+  if (!id) return fallback || "someone";
   if (id === meId) return "you";
   return members.find((m) => m.id === id)?.display_name || "someone";
 };
@@ -66,8 +88,8 @@ export const loadHouse = cache(async (homeId: string, meId: string, memberCount:
   const [{ data: floors }, { data: rooms }, { data: chores }, { data: comps }, { data: ratings }, { data: flags }] = await Promise.all([
     supabase.from("floors").select("id, name, position, width, height").eq("home_id", homeId).order("position"),
     supabase.from("rooms").select("id, floor_id, number, name, kind, x, y, w, h").eq("home_id", homeId),
-    supabase.from("chores").select("id, name, room_id, kind, every_days, level, custom_value, settled_level, talk_in_person").eq("home_id", homeId).eq("archived", false).order("created_at"),
-    supabase.from("completions").select("id, chore_id, user_id, credits, done_at").eq("home_id", homeId).gte("done_at", since).order("done_at", { ascending: false }),
+    supabase.from("chores").select("id, name, room_id, kind, every_days, level, custom_value, settled_level, talk_in_person, pet_id, tank_id, details, twice").eq("home_id", homeId).eq("archived", false).order("created_at"),
+    supabase.from("completions").select("id, chore_id, user_id, by_name, slot, credits, done_at").eq("home_id", homeId).gte("done_at", since).order("done_at", { ascending: false }),
     supabase.from("ratings").select("chore_id, user_id, level, reason").eq("home_id", homeId),
     supabase.from("flags").select("chore_id, user_id, created_at").eq("home_id", homeId),
   ]);
@@ -75,9 +97,12 @@ export const loadHouse = cache(async (homeId: string, meId: string, memberCount:
   const today = todayKey();
   const liveFlags = (flags ?? []).filter((f) => flagIsLive(f.created_at, now));
 
+  const slot = currentSlot();
   const states: ChoreState[] = ((chores ?? []) as Chore[]).map((c) => {
     const mine = (comps ?? []).filter((x) => x.chore_id === c.id);
     const last = mine[0] ?? null;
+    const todays = mine.filter((x) => dayKey(x.done_at) === today);
+    const doneSlots = { am: todays.some((x) => x.slot === "am"), pm: todays.some((x) => x.slot === "pm") };
     const rs = (ratings ?? []).filter((r) => r.chore_id === c.id);
     // Ratings from others only arrive once everyone has rated, so this list is complete or just mine.
     const everyone = rs.length >= memberCount;
@@ -88,9 +113,14 @@ export const loadHouse = cache(async (homeId: string, meId: string, memberCount:
     return {
       ...c,
       settled_level: c.settled_level == null ? null : Number(c.settled_level),
+      details: c.details ?? {},
       lastDone: last?.done_at ?? null,
       lastBy: last?.user_id ?? null,
-      due: isDue(c, last?.done_at ?? null, now),
+      lastByName: last?.by_name ?? "",
+      slot: c.twice ? slot : null,
+      doneSlots,
+      // Twice a day: due until this half of the day (morning or evening) is done.
+      due: c.twice ? !doneSlots[slot] : isDue(c, last?.done_at ?? null, now),
       base,
       value: Math.round(base * flagBoost(flaggedBy.length, memberCount)),
       flaggedBy,
@@ -154,3 +184,34 @@ export async function signedImage(path: string | null) {
   const { data } = await supabase.storage.from("notes").createSignedUrl(path, 3600);
   return data?.signedUrl ?? null;
 }
+
+// Pets, tanks and the growth chart.
+export const loadPets = cache(async (homeId: string) => {
+  const supabase = await createClient();
+  const [{ data: pets }, { data: tanks }, { data: measures }] = await Promise.all([
+    supabase.from("pets").select("id, slug, name, species, born, notes, spot, bowl, photo, extra, position").eq("home_id", homeId).order("position"),
+    supabase.from("tanks").select("id, slug, name, area, gallons, length_in, height_in, shape, level, stand, stock, notes, position").eq("home_id", homeId).order("position"),
+    supabase.from("measures").select("id, pet_id, dog, date, kg, inches, note, orig").eq("home_id", homeId).order("date"),
+  ]);
+  return { pets: (pets ?? []) as Pet[], tanks: (tanks ?? []) as Tank[], measures: (measures ?? []) as Measure[] };
+});
+
+// Groups of must-dos for the home screen, so seventeen pet tasks read as a few rows.
+export type MustDoGroup = { key: string; label: string; href: string; photo?: string | null; items: ChoreState[] };
+export function groupMustDos(items: ChoreState[], pets: Pet[]): MustDoGroup[] {
+  const groups = new Map<string, MustDoGroup>();
+  const add = (key: string, g: Omit<MustDoGroup, "items">, c: ChoreState) => {
+    if (!groups.has(key)) groups.set(key, { ...g, items: [] });
+    groups.get(key)!.items.push(c);
+  };
+  for (const c of items) {
+    const pet = pets.find((p) => p.id === c.pet_id);
+    if (pet && (pet.species === "Cat" || pet.species === "Group")) add("cats", { key: "cats", label: "The cats", href: "/pets/cats" }, c);
+    else if (pet) add(pet.id, { key: pet.id, label: pet.name, href: `/pet/${pet.id}`, photo: pet.photo }, c);
+    else if (c.details?.action === "fed") add("tanks", { key: "tanks", label: "Feed the tanks", href: "/tanks" }, c);
+    else add(c.id, { key: c.id, label: c.name, href: `/chore/${c.id}` }, c);
+  }
+  return [...groups.values()];
+}
+
+export const choreLabel = (c: Pick<ChoreState, "name" | "twice" | "slot">) => (c.twice && c.slot ? `${c.name} (${c.slot === "am" ? "morning" : "evening"})` : c.name);
