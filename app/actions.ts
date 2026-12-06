@@ -348,3 +348,84 @@ export async function updateTank(id: string, formData: FormData) {
   await supabase.from("tanks").update({ stock, notes: str(formData, "notes", 4000) }).eq("id", id);
   refresh();
 }
+
+// Floor plan editor ------------------------------------------------------------------------
+
+export type LayoutState = { error?: string };
+type LayoutIn = {
+  floor: { id: string; name: string; width: number; height: number };
+  rooms: { id?: string; number: number | null; name: string; kind: string; x: number; y: number; w: number; h: number }[];
+  markers: { id?: string; kind: string; label: string; notes: string; target: string; x: number; y: number }[];
+};
+const n = (v: unknown, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
+const KINDS = ["room", "stairs", "entry", "roof"];
+// Saves a whole floor at once: rooms and markers that were added, moved, renamed or removed.
+export async function saveFloorLayout(_prev: LayoutState, formData: FormData): Promise<LayoutState> {
+  const { supabase, home } = await ctx();
+  let L: LayoutIn;
+  try {
+    L = JSON.parse(String(formData.get("layout") ?? ""));
+  } catch {
+    return { error: "Couldn't read the layout. Try again." };
+  }
+  const floorId = L.floor?.id;
+  const { data: floor } = await supabase.from("floors").select("id").eq("id", floorId).eq("home_id", home.id).maybeSingle();
+  if (!floor) return { error: "That floor isn't in your home." };
+  const W = n(L.floor.width, 100, 1000);
+  const H = n(L.floor.height, 100, 1000);
+  await supabase.from("floors").update({ name: String(L.floor.name || "Floor").slice(0, 40), width: W, height: H }).eq("id", floorId);
+
+  const [{ data: oldRooms }, { data: oldMarkers }] = await Promise.all([
+    supabase.from("rooms").select("id").eq("floor_id", floorId),
+    supabase.from("markers").select("id").eq("floor_id", floorId),
+  ]);
+  const room = (r: LayoutIn["rooms"][number]) => ({
+    home_id: home.id,
+    floor_id: floorId,
+    number: r.number ?? null,
+    name: String(r.name ?? "").slice(0, 40),
+    kind: KINDS.includes(r.kind) ? r.kind : "room",
+    x: n(r.x, 0, W),
+    y: n(r.y, 0, H),
+    w: n(r.w, 10, W),
+    h: n(r.h, 10, H),
+  });
+  const keepRooms = new Set(L.rooms.filter((r) => r.id).map((r) => r.id));
+  const goneRooms = (oldRooms ?? []).filter((r) => !keepRooms.has(r.id)).map((r) => r.id);
+  if (goneRooms.length) await supabase.from("rooms").delete().in("id", goneRooms);
+  for (const r of L.rooms.filter((r) => r.id && keepRooms.has(r.id))) await supabase.from("rooms").update(room(r)).eq("id", r.id!).eq("floor_id", floorId);
+  const newRooms = L.rooms.filter((r) => !r.id).map(room);
+  if (newRooms.length) await supabase.from("rooms").insert(newRooms);
+
+  const marker = (m: LayoutIn["markers"][number]) => ({
+    home_id: home.id,
+    floor_id: floorId,
+    kind: String(m.kind || "other").slice(0, 20),
+    label: String(m.label ?? "").slice(0, 60),
+    notes: String(m.notes ?? "").slice(0, 1000),
+    target: /^\/[^\s]*$/.test(String(m.target ?? "")) ? String(m.target) : "",
+    x: n(m.x, 0, W),
+    y: n(m.y, 0, H),
+  });
+  const keepMarkers = new Set(L.markers.filter((m) => m.id).map((m) => m.id));
+  const goneMarkers = (oldMarkers ?? []).filter((m) => !keepMarkers.has(m.id)).map((m) => m.id);
+  if (goneMarkers.length) await supabase.from("markers").delete().in("id", goneMarkers);
+  for (const m of L.markers.filter((m) => m.id && keepMarkers.has(m.id))) await supabase.from("markers").update(marker(m)).eq("id", m.id!).eq("floor_id", floorId);
+  const newMarkers = L.markers.filter((m) => !m.id).map(marker);
+  if (newMarkers.length) await supabase.from("markers").insert(newMarkers);
+
+  refresh();
+  const back = String(formData.get("back") ?? "");
+  // Back to the editor if there are new NFC tags, so their addresses show up.
+  if (newMarkers.some((m) => m.kind === "nfc")) redirect(`/house/edit?floor=${floorId}&saved=1`);
+  redirect(/^\/[^\s]*$/.test(back) ? `${back}${back.includes("?") ? "&" : "?"}saved=1` : "/house");
+}
+
+export async function addFloor(formData: FormData) {
+  const { supabase, home } = await ctx();
+  const name = str(formData, "name", 40) || "New floor";
+  const { count } = await supabase.from("floors").select("id", { count: "exact", head: true }).eq("home_id", home.id);
+  const { data } = await supabase.from("floors").insert({ home_id: home.id, name, position: count ?? 0, width: 350, height: 300 }).select("id").single();
+  refresh();
+  redirect(data ? `/house/edit?floor=${data.id}` : "/house");
+}

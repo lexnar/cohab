@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { roomLabel, type Floor, type Room } from "@/lib/home";
+import { kindOf, markerColor, type MarkerRow } from "@/lib/markers";
 import type { Heat } from "@/lib/value";
 
 const HEAT_WORD: Record<Heat, string> = { calm: "Calm", little: "A little", most: "Most" };
 
 // The floor plan, drawn to fit its box. Rooms are links; stairs, entry and roof are just
 // drawn. With heat on, rooms are tinted and labeled in words too, never by color alone.
-export function FloorMap({ floor, rooms, heat, selected, counts }: { floor: Floor; rooms: Room[]; heat?: Record<string, Heat> | null; selected?: string; counts?: Record<string, number> }) {
+export function FloorMap({ floor, rooms, heat, selected, counts, markers, highlight }: { floor: Floor; rooms: Room[]; heat?: Record<string, Heat> | null; selected?: string; counts?: Record<string, number>; markers?: MarkerRow[]; highlight?: string }) {
   const pct = (v: number, of: number) => `${(v / of) * 100}%`;
   return (
     <div className="map" style={{ aspectRatio: `${floor.width} / ${floor.height}` }}>
@@ -29,6 +30,24 @@ export function FloorMap({ floor, rooms, heat, selected, counts }: { floor: Floo
             </span>
             {heat ? <span className="ht">{HEAT_WORD[h]}</span> : n > 0 ? <span className="ht">{n} waiting</span> : null}
             {!r.name && <span className="ht muted">Tap to name</span>}
+          </Link>
+        );
+      })}
+      {markers?.map((m) => {
+        const k = kindOf(m.kind);
+        const on = highlight === m.id;
+        return (
+          <Link
+            key={m.id}
+            href={`/marker/${m.id}`}
+            className="mk"
+            title={m.label || k.label}
+            aria-label={`${m.label || k.label} (${k.label})`}
+            style={{ left: pct(Number(m.x), floor.width), top: pct(Number(m.y), floor.height), borderColor: markerColor(m.kind), transform: `translate(-50%, -50%) scale(${on ? 1.35 : 1})` }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={markerColor(m.kind)} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d={k.path} />
+            </svg>
           </Link>
         );
       })}

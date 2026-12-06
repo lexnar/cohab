@@ -7,16 +7,20 @@ import { FloorMap, HeatLegend } from "@/components/floor-map";
 import { Shell } from "@/components/shell";
 import { loadHouse, loadMe, roomLabel } from "@/lib/home";
 import { INTERVALS } from "@/lib/template";
+import type { MarkerRow } from "@/lib/markers";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = { title: "House · CoHab" };
 
-export default async function HousePage({ searchParams }: { searchParams: Promise<{ floor?: string }> }) {
+export default async function HousePage({ searchParams }: { searchParams: Promise<{ floor?: string; things?: string; saved?: string }> }) {
   const { user, me, home, members } = await loadMe();
   if (!user || !home) redirect("/");
   const house = await loadHouse(home.id, user.id, members.length);
-  const { floor: floorId } = await searchParams;
+  const { floor: floorId, things, saved } = await searchParams;
   const floor = house.floors.find((f) => f.id === floorId) ?? house.floors[0];
   const rooms = floor ? house.rooms.filter((r) => r.floor_id === floor.id) : [];
+  const showThings = things !== "off";
+  const { data: markerRows } = floor && showThings ? await (await createClient()).from("markers").select("id, floor_id, kind, label, notes, target, x, y").eq("floor_id", floor.id) : { data: [] };
   const showHeat = me?.show_heat ?? true;
 
   // The one room where help matters most, anywhere in the house.
@@ -34,6 +38,9 @@ export default async function HousePage({ searchParams }: { searchParams: Promis
           <h1>House</h1>
           <p className="muted">Tap a room to see what it needs.</p>
         </div>
+        <Link href={`/house/edit${floor ? `?floor=${floor.id}` : ""}`} className="btn small">
+          Edit the floor plan
+        </Link>
       </div>
       {house.floors.length > 1 && (
         <nav className="chips" aria-label="Floors">
@@ -55,7 +62,11 @@ export default async function HousePage({ searchParams }: { searchParams: Promis
               </span>
             </Link>
           )}
-          {floor ? <FloorMap floor={floor} rooms={rooms} heat={showHeat ? house.heat : null} counts={counts} /> : <p className="muted">No floors yet.</p>}
+          {saved && <p className="banner ok">Floor plan saved.</p>}
+          {floor ? <FloorMap floor={floor} rooms={rooms} heat={showHeat ? house.heat : null} counts={counts} markers={(markerRows ?? []) as MarkerRow[]} /> : <p className="muted">No floors yet.</p>}
+          <Link href={`/house?floor=${floor?.id ?? ""}${showThings ? "&things=off" : ""}`} className="link small" style={{ alignSelf: "flex-start" }}>
+            {showThings ? "Hide marked things" : "Show marked things"}
+          </Link>
           {showHeat && (
             <>
               <HeatLegend />
