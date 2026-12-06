@@ -4,13 +4,14 @@ import { useActionState, useState } from "react";
 import { sendSignInLink, signInWithGoogle, verifySignInCode, type SignInState } from "@/app/auth-actions";
 
 // Email link (with a typed code as backup), plus Google once it's turned on in Supabase.
-export function SignInForm({ google = false }: { google?: boolean }) {
+export function SignInForm({ google = false, next = "/" }: { google?: boolean; next?: string }) {
   const [state, action, pending] = useActionState<SignInState, FormData>(sendSignInLink, {});
-  if (state.sent) return <CodeForm email={state.sent} />;
+  if (state.sent) return <CodeForm email={state.sent} next={next} />;
   return (
     <div className="card stack">
-      {google && <GoogleButton />}
+      {google && <GoogleButton next={next} />}
       <form action={action} className="form">
+        <input type="hidden" name="next" value={next} />
         <label className="label" htmlFor="email">
           Your email
         </label>
@@ -24,10 +25,11 @@ export function SignInForm({ google = false }: { google?: boolean }) {
   );
 }
 
-function GoogleButton() {
+function GoogleButton({ next }: { next: string }) {
   const [state, action, pending] = useActionState<SignInState, FormData>(signInWithGoogle, {});
   return (
     <form action={action} className="stack">
+      <input type="hidden" name="next" value={next} />
       <button type="submit" className="btn" disabled={pending}>
         {pending ? "Opening Google…" : "Continue with Google"}
       </button>
@@ -36,7 +38,7 @@ function GoogleButton() {
   );
 }
 
-function CodeForm({ email }: { email: string }) {
+function CodeForm({ email, next }: { email: string; next: string }) {
   const [state, action, pending] = useActionState<SignInState, FormData>(verifySignInCode, { sent: email });
   const [typing, setTyping] = useState(false);
   return (
@@ -46,6 +48,7 @@ function CodeForm({ email }: { email: string }) {
       {typing ? (
         <form action={action} className="form">
           <input type="hidden" name="email" value={email} />
+          <input type="hidden" name="next" value={next} />
           <label className="label" htmlFor="code">
             Code from the email
           </label>

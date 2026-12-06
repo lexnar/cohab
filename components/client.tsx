@@ -101,3 +101,84 @@ export function Submit({ children, className = "btn primary", pendingText, ...re
     </button>
   );
 }
+
+// After signing in: offer to add CoHab to the home screen, once, kindly. Android and desktop
+// Chrome get a real Install button; iPhone and iPad get the two taps to do it. "Not now"
+// hides it for two weeks; it never shows inside the installed app.
+type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+export function InstallPrompt() {
+  const [show, setShow] = useState<"android" | "ios" | "menu" | null>(null);
+  const [evt, setEvt] = useState<InstallEvent | null>(null);
+  useEffect(() => {
+    const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    if (standalone) return;
+    let snoozed = false;
+    try {
+      snoozed = Number(localStorage.getItem("cohab.install.snooze") ?? 0) > Date.now();
+    } catch {
+      /* storage blocked: just show it */
+    }
+    if (snoozed) return;
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      setEvt(e as InstallEvent);
+      setShow("android");
+    };
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    // No install event after a few seconds (some browsers don't send one): explain the menu.
+    const mobile = /android|mobile/i.test(navigator.userAgent);
+    const t = ios ? setTimeout(() => setShow("ios"), 1500) : mobile ? setTimeout(() => setShow((s) => s ?? "menu"), 4000) : undefined;
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onPrompt);
+      if (t) clearTimeout(t);
+    };
+  }, []);
+  const later = () => {
+    try {
+      localStorage.setItem("cohab.install.snooze", String(Date.now() + 14 * 86400000));
+    } catch {
+      /* fine */
+    }
+    setShow(null);
+  };
+  if (!show) return null;
+  return (
+    <div className="install" role="dialog" aria-label="Add CoHab to your home screen">
+      <strong>Add CoHab to your home screen?</strong>
+      {show === "android" ? (
+        <span className="small muted">It opens like an app, full screen, with its own icon.</span>
+      ) : show === "menu" ? (
+        <span className="small muted">
+          Open your browser&rsquo;s menu (the three dots), then tap <strong>Add to Home screen</strong> or <strong>Install app</strong>.
+        </span>
+      ) : (
+        <span className="small muted">
+          Tap the Share button <span aria-hidden>(the square with an arrow)</span>, then <strong>Add to Home Screen</strong>. It opens like an app after that.
+        </span>
+      )}
+      <div className="row" style={{ justifyContent: "flex-end" }}>
+        <button type="button" className="btn small" onClick={later}>
+          Not now
+        </button>
+        {show === "android" && evt ? (
+          <button
+            type="button"
+            className="btn small primary"
+            onClick={async () => {
+              await evt.prompt();
+              await evt.userChoice.catch(() => null);
+              setShow(null);
+            }}
+          >
+            Install
+          </button>
+        ) : (
+          <button type="button" className="btn small primary" onClick={later}>
+            Got it
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

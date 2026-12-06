@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { loadMe, loadNotesFor } from "@/lib/home";
-import { RefreshOnFocus, TweakButton } from "./client";
+import { InstallPrompt, RefreshOnFocus, TweakButton } from "./client";
 import { HomeIcon, HouseIcon, Logo, NotesIcon, PawIcon, TuneIcon } from "./icons";
 
 type Tab = "home" | "house" | "pets" | "notes" | "tune" | null;
@@ -33,6 +33,7 @@ export async function Shell({ active, wide, children }: { active: Tab; wide?: bo
       <main className={`main${wide ? " wide" : ""}`}>{children}</main>
       {home && <TweakButton />}
       <RefreshOnFocus />
+      {home && <InstallPrompt />}
     </div>
   );
 }

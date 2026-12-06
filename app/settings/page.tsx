@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { headers } from "next/headers";
+import QRCode from "qrcode";
 import { redirect } from "next/navigation";
 import { renameHome, saveSettings } from "../actions";
 import { CopyButton, Submit } from "@/components/client";
@@ -19,6 +21,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const { saved } = await searchParams;
   const { user, me, home, members } = await loadMe();
   if (!user || !home || !me) redirect("/");
+  const h = await headers();
+  const joinUrl = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host") ?? "cohabapp.vercel.app"}/join/${home.join_code}`;
+  const qr = await QRCode.toString(joinUrl, { type: "svg", margin: 1, color: { dark: "#16302b", light: "#ffffff" } });
 
   return (
     <Shell active={null}>
@@ -78,11 +83,19 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <p className="muted">
           {members.map((m) => (m.id === user.id ? "You" : m.display_name || "Someone")).join(", ")}
         </p>
+        <div className="stack" style={{ alignItems: "center", gap: 8 }}>
+          <span className="sec">Scan to join</span>
+          <div className="qr" role="img" aria-label="QR code to join this home" dangerouslySetInnerHTML={{ __html: qr }} />
+          <span className="small muted center">Point the other phone&rsquo;s camera at this. They sign in and tap Join.</span>
+        </div>
         <div className="row between wrap">
           <span>
-            Invite code: <strong style={{ letterSpacing: "0.12em" }}>{home.join_code}</strong>
+            Or the code: <strong style={{ letterSpacing: "0.12em" }}>{home.join_code}</strong>
           </span>
-          <CopyButton text={home.join_code} label="Copy code" />
+          <span className="row">
+            <CopyButton text={joinUrl} label="Copy link" />
+            <CopyButton text={home.join_code} label="Copy code" />
+          </span>
         </div>
         <details>
           <summary className="link">Rename the home</summary>
