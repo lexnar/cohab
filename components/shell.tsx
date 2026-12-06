@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { loadMe, loadNotesFor } from "@/lib/home";
 import { InstallPrompt, RefreshOnFocus, TweakButton } from "./client";
-import { HomeIcon, HouseIcon, Logo, NotesIcon, PawIcon, TuneIcon } from "./icons";
+import { HomeIcon, HouseIcon, NotesIcon, PawIcon, TuneIcon } from "./icons";
 
 type Tab = "home" | "house" | "pets" | "notes" | "tune" | null;
 
@@ -22,7 +22,8 @@ export async function Shell({ active, wide, children }: { active: Tab; wide?: bo
     <div className="app">
       <nav className="nav" aria-label="Main">
         <span className="brand" aria-hidden>
-          <Logo />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/icon-v2.png" alt="" width={56} height={56} />
         </span>
         {item("home", "/", "Home", <HomeIcon size={26} />)}
         {item("house", "/house", "House", <HouseIcon size={26} />)}

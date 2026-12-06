@@ -125,7 +125,8 @@ p { margin: 0; }
     grid-template-columns: 1fr; align-content: start; padding: 20px 12px;
   }
   .nav a { min-height: 64px; font-size: 13px; }
-  .brand { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--accent); justify-self: center; margin-bottom: 12px; }
+  .brand { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; overflow: hidden; justify-self: center; margin-bottom: 12px; }
+  .brand img { width: 100%; height: 100%; display: block; }
   .app { padding-left: 104px; }
   .main { padding-bottom: 40px; }
 }

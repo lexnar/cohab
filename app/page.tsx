@@ -145,8 +145,9 @@ function NotSetUp() {
 function Welcome({ google }: { google: boolean }) {
   return (
     <main className="main">
-      <div className="stack" style={{ gap: 6, marginTop: 24 }}>
-        <h1>CoHab</h1>
+      <div className="stack" style={{ gap: 6, marginTop: 8, alignItems: "center", textAlign: "center" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo.png" alt="CoHab" width={240} height={240} style={{ width: 240, height: 240, borderRadius: 32 }} />
         <p className="muted">Your home, shared. Without it feeling like another chore.</p>
       </div>
       <SignInForm google={google} />
