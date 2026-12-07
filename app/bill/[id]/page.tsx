@@ -1,9 +1,10 @@
 import { notFound, redirect } from "next/navigation";
 import { archiveBill, payBill, undoPayment, updateBill } from "../../actions";
-import { BillForm } from "@/components/bills";
+import { BillForm, DeadlineBanner, MonthTracker } from "@/components/bills";
 import { Submit } from "@/components/client";
 import { Back, Shell } from "@/components/shell";
-import { cadenceLabel, dueLabel, loadBills, money, perMonth, shares, shortDate } from "@/lib/bills";
+import { cadenceLabel, dueLabel, isScheduled, loadBills, monthGrid, money, owedDates, perMonth, shares, shortDate } from "@/lib/bills";
+import { todayKey } from "@/lib/time";
 import { loadMe, nameOf } from "@/lib/home";
 
 export const metadata = { title: "Bill · CoHab" };
@@ -20,6 +21,9 @@ export default async function BillPage({ params, searchParams }: { params: Promi
   const categories = [...new Set(bills.map((x) => x.category).filter(Boolean))];
   const split = Object.entries(shares(b, members));
   const back = `/bill/${b.id}`;
+  const today = todayKey();
+  const owed = owedDates(b, today);
+  const cells = monthGrid(b, payments, today);
 
   return (
     <Shell active="bills" wide>
@@ -49,18 +53,50 @@ export default async function BillPage({ params, searchParams }: { params: Promi
               </a>
             )}
             {b.notes && <p style={{ whiteSpace: "pre-wrap" }}>{b.notes}</p>}
-            {!b.archived && b.next_due && (
-              <form action={payBill.bind(null, b.id, back)} className="row wrap" style={{ alignItems: "flex-end" }}>
-                {b.varies && (
-                  <label className="stack" style={{ gap: 4, flex: "1 1 140px" }}>
-                    <span className="label">This time it was</span>
+            <DeadlineBanner b={b} />
+          </section>
+
+          {(cells.length > 0 || owed.length > 0) && (
+            <section className="card stack">
+              <div className="row between wrap">
+                <h2>Month by month</h2>
+                {owed.length > 0 && (
+                  <span className="small">
+                    {owed.length} still owed{b.amount != null ? ` · ${money(owed.length * b.amount)}` : ""}
+                  </span>
+                )}
+              </div>
+              <MonthTracker cells={cells} />
+              {owed.length === 0 && cells.length > 0 && <p className="small muted">All caught up.</p>}
+            </section>
+          )}
+
+          {!b.archived && b.next_due && (
+            <section className="card stack">
+              <h2>{owed.length > 1 ? `Next to pay: ${new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "long" }).format(new Date(`${b.next_due}T12:00:00Z`))}` : `Paying ${shortDate(b.next_due)}`}</h2>
+              <form action={payBill.bind(null, b.id, back)} className="form">
+                <div className="grid2">
+                  <label className="stack" style={{ gap: 4 }}>
+                    <span className="label">Date it goes out</span>
+                    <input name="when" type="date" className="field" defaultValue={today} />
+                  </label>
+                  <label className="stack" style={{ gap: 4 }}>
+                    <span className="label">Amount</span>
                     <input name="amount" className="field" inputMode="decimal" placeholder={b.amount != null ? String(b.amount) : "$0.00"} />
                   </label>
-                )}
-                <Submit pendingText="Saving…">{b.autopay ? `Mark ${shortDate(b.next_due)} paid now` : `Paid (${shortDate(b.next_due)})`}</Submit>
+                </div>
+                <div className="row wrap">
+                  <Submit name="kind" value="paid" pendingText="Saving…">
+                    Paid
+                  </Submit>
+                  <Submit className="btn" name="kind" value="scheduled" pendingText="Saving…">
+                    Scheduled
+                  </Submit>
+                </div>
+                <p className="small muted">Scheduled payments show as ◷ until their day, then count as paid. If the bank is connected, the real charge confirms it.</p>
               </form>
-            )}
-          </section>
+            </section>
+          )}
 
           <section className="card stack">
             <h2>History</h2>
@@ -70,7 +106,7 @@ export default async function BillPage({ params, searchParams }: { params: Promi
                   <span className="bname">
                     <strong>{shortDate(p.due)}</strong>
                     <span className="small muted">
-                      {p.auto ? "Autopay" : `${nameOf(members, p.paid_by, user.id).replace(/^you$/, "You")} paid ${shortDate(p.paid_on)}`}
+                      {isScheduled(p, today) ? `Scheduled for ${shortDate(p.paid_on)}` : p.auto ? "Autopay" : `${nameOf(members, p.paid_by, user.id).replace(/^you$/, "You")} paid ${shortDate(p.paid_on)}`}
                       {p.note ? ` · ${p.note}` : ""}
                     </span>
                   </span>

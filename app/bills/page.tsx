@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { undoPayment } from "../actions";
 import { BankSync, ConnectBank } from "@/components/bank";
-import { BillRow } from "@/components/bills";
+import { BillRow, DeadlineBanner } from "@/components/bills";
 import { FoundCard } from "@/components/found";
 import { loadBank } from "@/lib/bank";
 import { plaidConfigured } from "@/lib/plaid";
@@ -55,6 +55,9 @@ export default async function BillsPage() {
         </span>
       </div>
 
+      {live.filter((b) => b.deadline).map((b) => (
+        <DeadlineBanner key={b.id} b={b} link />
+      ))}
       {bank && bank.links.length === 0 && (
         <section className="card stack">
           <h2>Connect Crew</h2>

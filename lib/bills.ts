@@ -21,8 +21,12 @@ export type Bill = {
   remind_days: number;
   archived: boolean;
   match_key?: string | null;
+  deadline?: string | null;
+  deadline_note?: string;
+  deadline_if_behind?: boolean;
+  created_at?: string;
 };
-export type Payment = { id: string; bill_id: string; due: string; amount: number | null; paid_on: string; paid_by: string | null; auto: boolean; note: string; created_at: string };
+export type Payment = { id: string; bill_id: string; due: string; amount: number | null; paid_on: string; paid_by: string | null; auto: boolean; note: string; created_at: string; scheduled?: boolean };
 export type Payday = "weekly" | "biweekly" | "semimonthly" | "monthly";
 export type MoneyPrefs = { paydays: Record<string, Payday>; cushion: number };
 
@@ -128,7 +132,7 @@ export const loadBills = cache(async (homeId: string) => {
   const since = key(new Date(Date.now() - 400 * 86400000));
   const [{ data: bills }, { data: payments }, { data: prefs }] = await Promise.all([
     supabase.from("bills").select("*").eq("home_id", homeId).order("next_due", { nullsFirst: false }),
-    supabase.from("bill_payments").select("id, bill_id, due, amount, paid_on, paid_by, auto, note, created_at").eq("home_id", homeId).gte("due", since).order("due", { ascending: false }),
+    supabase.from("bill_payments").select("*").eq("home_id", homeId).gte("due", since).order("due", { ascending: false }),
     supabase.from("money_prefs").select("paydays, cushion").eq("home_id", homeId).maybeSingle(),
   ]);
   const norm = (b: Bill): Bill => ({ ...b, amount: b.amount == null ? null : Number(b.amount), split: b.split ?? {} });
@@ -138,3 +142,37 @@ export const loadBills = cache(async (homeId: string) => {
     prefs: (prefs ?? { paydays: {}, cushion: 10 }) as MoneyPrefs,
   };
 });
+
+// Due dates that have come and gone without a payment (the bill's next due date is always the
+// oldest one still open).
+export const owedDates = (b: Pick<Bill, "next_due" | "cadence">, today = todayKey()) => (b.next_due && b.next_due <= today ? occurrences(b, b.next_due, today) : []);
+
+// A payment set up to go out later counts as scheduled until its day comes.
+export const isScheduled = (p: Pick<Payment, "scheduled" | "paid_on">, today = todayKey()) => Boolean(p.scheduled && p.paid_on > today);
+
+export type MonthCell = { key: string; label: string; due: string; state: "paid" | "scheduled" | "owed" | "upcoming" | "untracked"; payment?: Payment };
+
+// Month by month for a monthly bill: a few months back and one ahead.
+export function monthGrid(b: Bill, payments: Payment[], today = todayKey(), back = 6, ahead = 1): MonthCell[] {
+  if (b.cadence !== "monthly" || !b.next_due) return [];
+  const day = Number(b.next_due.slice(8, 10));
+  const [ty, tm] = today.split("-").map(Number);
+  const started = (b.created_at ?? "").slice(0, 7);
+  const cells: MonthCell[] = [];
+  for (let i = -back; i <= ahead; i++) {
+    const first = new Date(Date.UTC(ty, tm - 1 + i, 1, 12));
+    const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0, 12)).getUTCDate();
+    const due = key(new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), Math.min(day, last), 12)));
+    const k = due.slice(0, 7);
+    const label = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short" }).format(first);
+    const payment = payments.find((p) => p.bill_id === b.id && p.due.slice(0, 7) === k);
+    let state: MonthCell["state"];
+    if (payment) state = isScheduled(payment, today) ? "scheduled" : "paid";
+    else if (due >= b.next_due) state = due <= today ? "owed" : "upcoming";
+    else state = started && k >= started ? "paid" : "untracked";
+    cells.push({ key: k, label, due, state, payment });
+  }
+  // Don't open with a row of blanks before tracking started.
+  while (cells.length > 4 && cells[0].state === "untracked") cells.shift();
+  return cells;
+}

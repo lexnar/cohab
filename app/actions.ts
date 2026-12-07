@@ -526,11 +526,18 @@ function billFromForm(fd: FormData, memberIds: string[]) {
   };
 }
 
+// Deadline fields are saved separately so bills still save if 0010 hasn't been run yet.
+function deadlineFromForm(fd: FormData) {
+  const d = str(fd, "deadline", 10);
+  return { deadline: /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null, deadline_note: str(fd, "deadline_note", 120), deadline_if_behind: fd.get("deadline_if_behind") === "on" };
+}
+
 export async function addBill(formData: FormData) {
   const { supabase, userId, home, members } = await ctx();
   const row = billFromForm(formData, members.map((m) => m.id));
   if (!row.next_due) redirect("/bills/new?missing=1");
-  await supabase.from("bills").insert({ ...row, home_id: home.id, created_by: userId });
+  const { data: made } = await supabase.from("bills").insert({ ...row, home_id: home.id, created_by: userId }).select("id").single();
+  if (made) await supabase.from("bills").update(deadlineFromForm(formData)).eq("id", made.id);
   refresh();
   redirect(formData.get("another") ? "/bills/new?added=1" : "/bills");
 }
@@ -538,6 +545,7 @@ export async function addBill(formData: FormData) {
 export async function updateBill(id: string, formData: FormData) {
   const { supabase, members } = await ctx();
   await supabase.from("bills").update(billFromForm(formData, members.map((m) => m.id))).eq("id", id);
+  await supabase.from("bills").update(deadlineFromForm(formData)).eq("id", id);
   refresh();
   redirect(`/bill/${id}?saved=1`);
 }
@@ -556,7 +564,14 @@ export async function payBill(id: string, back: string, formData?: FormData) {
   if (!b?.next_due) redirect(back);
   const amountText = formData ? str(formData, "amount", 20).replace(/[$,\s]/g, "") : "";
   const amount = amountText !== "" && Number.isFinite(Number(amountText)) ? Number(amountText) : b.amount;
-  const { error } = await supabase.from("bill_payments").insert({ home_id: home.id, bill_id: id, due: b.next_due, amount, paid_by: userId, note: formData ? str(formData, "note", 300) : "" });
+  // "Scheduled" payments go out on a later day; "paid" ones can be dated back.
+  const when = formData ? str(formData, "when", 10) : "";
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const paidOn = /^\d{4}-\d{2}-\d{2}$/.test(when) ? when : today;
+  const scheduled = formData?.get("kind") === "scheduled" || paidOn > today;
+  const row: Record<string, unknown> = { home_id: home.id, bill_id: id, due: b.next_due, amount, paid_by: userId, paid_on: paidOn, note: formData ? str(formData, "note", 300) : "" };
+  let { error } = await supabase.from("bill_payments").insert(scheduled ? { ...row, scheduled: true } : row);
+  if (error && scheduled) ({ error } = await supabase.from("bill_payments").insert(row)); // before 0010 ran
   if (!error) {
     const { data: next } = await supabase.rpc("next_bill_date", { d: b.next_due, cadence: b.cadence });
     await supabase.from("bills").update({ next_due: next ?? null, archived: next == null }).eq("id", id);

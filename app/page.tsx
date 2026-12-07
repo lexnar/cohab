@@ -7,6 +7,7 @@ import { BillIcon, MailIcon } from "@/components/icons";
 import { JoinForm } from "@/components/join";
 import { Shell } from "@/components/shell";
 import { SignInForm } from "@/components/sign-in";
+import { DeadlineBanner } from "@/components/bills";
 import { daysUntil, dueLabel, loadBills, money } from "@/lib/bills";
 import { aboutChores, groupMustDos, loadHouse, loadMe, loadNotesFor, loadPets, nameOf } from "@/lib/home";
 import { supabaseConfigured } from "@/lib/supabase/env";
@@ -63,6 +64,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             </Link>
           )}
 
+          {bills
+            .filter((b) => b.deadline && !b.archived && daysUntil(b.deadline) <= 21)
+            .map((b) => (
+              <DeadlineBanner key={b.id} b={b} link />
+            ))}
           {billsSoon.length > 0 && (
             <Link href={billsSoon.length === 1 ? `/bill/${billsSoon[0].id}` : "/bills"} className="banner" style={{ background: "var(--surface)", color: "inherit", border: "2px solid var(--line)" }}>
               <BillIcon />

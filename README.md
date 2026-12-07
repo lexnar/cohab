@@ -35,7 +35,8 @@ Next.js 16 + Supabase + Vercel, same setup as Karaoke Passport.
    notifications on again.
 3. Run `supabase/migrations/0007_catch_up.sql` (the end-of-day "anything get done today?" nudge).
 4. Run `supabase/migrations/0008_themes.sql` (full themes, Cream and Rose, and the light/dark choice).
-5. Each person turns notifications on per device in Settings. iPhone/iPad: only from the home-screen app (iOS 16.4+).
+5. Run `supabase/migrations/0010_behind_deadlines.sql` (month-by-month tracker, scheduled payments, bill deadlines).
+6. Each person turns notifications on per device in Settings. iPhone/iPad: only from the home-screen app (iOS 16.4+).
 
 The scheduler calls `/api/remind` with a secret that lives only in the database (`cohab_private.settings`); the
 route hands it back to `push_due()`, which checks it, works out what's due, and remembers what it sent.

@@ -324,3 +324,17 @@ button[aria-busy="true"] { opacity: 0.7; }
 .found:first-of-type { border-top: 0; }
 .found .bname { display: flex; flex-direction: column; gap: 2px; }
 .found form { margin: 0; }
+
+/* Month by month */
+.months { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 8px; }
+.month { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border-radius: 14px; border: 2px solid var(--line); background: var(--surface); text-align: center; }
+.month .m { font-weight: 700; font-size: 0.9em; }
+.month .mark { font-size: 1.5em; line-height: 1.1; font-weight: 700; }
+.month .w { font-size: 0.72em; color: var(--muted); }
+.month.paid { background: var(--ok-soft); border-color: transparent; }
+.month.paid .mark { color: var(--ok); }
+.month.scheduled { background: var(--accent-soft); border-color: transparent; }
+.month.scheduled .mark { color: var(--accent-deep); }
+.month.owed { background: var(--warm); border-color: var(--warm-line); }
+.month.owed .mark, .month.owed .w { color: var(--warm-ink); }
+.month.upcoming .mark, .month.untracked .mark { color: var(--muted); }

@@ -1,18 +1,19 @@
 import Link from "next/link";
 import { payBill } from "@/app/actions";
-import { CADENCES, dueLabel, money, type Bill } from "@/lib/bills";
+import { CADENCES, dueLabel, money, owedDates, shortDate, type Bill } from "@/lib/bills";
 import type { Profile } from "@/lib/home";
 import { Submit } from "./client";
 
 // One bill in a list: name, when, how much, where from, and a Paid button.
 export function BillRow({ b, back, members, meId }: { b: Bill; back: string; members: Profile[]; meId: string }) {
   const who = b.payer ? (b.payer === meId ? "You" : members.find((m) => m.id === b.payer)?.display_name || "Someone") : null;
+  const owed = owedDates(b).length;
   return (
     <div className="billrow">
       <Link href={`/bill/${b.id}`} className="bname">
         <strong>{b.name}</strong>
         <span className="small muted">
-          {b.next_due ? dueLabel(b.next_due) : "Done"}
+          {owed > 1 ? `${owed} still owed, oldest ${shortDate(b.next_due!)}` : b.next_due ? dueLabel(b.next_due) : "Done"}
           {b.pocket ? ` · ${b.pocket}` : ""}
           {who ? ` · ${who}` : ""}
         </span>
@@ -146,7 +147,7 @@ export function BillForm({ action, bill, members, meId, pockets, categories, sub
       </fieldset>
 
       <details>
-        <summary className="link">More: reminder, where to pay, notes</summary>
+        <summary className="link">More: reminder, deadline, where to pay, notes</summary>
         <div className="stack" style={{ marginTop: 10 }}>
           <label className="stack" style={{ gap: 4 }}>
             <span className="label">Heads-up</span>
@@ -158,6 +159,25 @@ export function BillForm({ action, bill, members, meId, pockets, categories, sub
               <option value={5}>5 days before</option>
               <option value={7}>A week before</option>
             </select>
+          </label>
+          <div className="grid2">
+            <label className="stack" style={{ gap: 4 }}>
+              <span className="label">A deadline</span>
+              <input name="deadline" type="date" className="field" defaultValue={bill?.deadline ?? ""} />
+            </label>
+            <label className="stack" style={{ gap: 4 }}>
+              <span className="label">What needs doing by then</span>
+              <input name="deadline_note" className="field" maxLength={120} defaultValue={bill?.deadline_note ?? ""} placeholder="Extend the deferment" />
+            </label>
+          </div>
+          <label className="toggle">
+            <span>
+              Only while this bill is behind
+              <span className="muted small" style={{ display: "block" }}>
+                The deadline goes quiet once you&rsquo;re caught up
+              </span>
+            </span>
+            <input type="checkbox" name="deadline_if_behind" defaultChecked={bill?.deadline_if_behind ?? true} />
           </label>
           <label className="stack" style={{ gap: 4 }}>
             <span className="label">Where to pay (link)</span>
@@ -179,5 +199,57 @@ export function BillForm({ action, bill, members, meId, pockets, categories, sub
         )}
       </div>
     </form>
+  );
+}
+
+// "Extend the deferment by Wed, Dec 31": shown while it matters.
+export function DeadlineBanner({ b, link = false }: { b: Bill; link?: boolean }) {
+  if (!b.deadline || b.archived) return null;
+  const behind = owedDates(b).length > 0;
+  if (b.deadline_if_behind !== false && !behind) return null;
+  const days = Math.round((new Date(`${b.deadline}T12:00:00Z`).getTime() - new Date(`${new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" })}T12:00:00Z`).getTime()) / 86400000);
+  if (days < 0) return null;
+  const when = days === 0 ? "today" : days === 1 ? "tomorrow" : `by ${dueLabel(b.deadline).replace(/^Due /, "")} (${days} days)`;
+  const body = (
+    <>
+      <span aria-hidden style={{ fontWeight: 700 }}>
+        ◷
+      </span>
+      <span>
+        <strong style={{ fontWeight: 600 }}>
+          {b.name}: {b.deadline_note || "deadline"}
+        </strong>{" "}
+        {when}
+        {b.deadline_if_behind !== false ? ", if it isn\u2019t caught up by then" : ""}
+      </span>
+    </>
+  );
+  return link ? (
+    <a href={`/bill/${b.id}`} className="banner warm" style={{ textDecoration: "none" }}>
+      {body}
+    </a>
+  ) : (
+    <p className="banner warm">{body}</p>
+  );
+}
+
+const MARK: Record<string, string> = { paid: "✓", scheduled: "◷", owed: "✗", upcoming: "·", untracked: "–" };
+const WORD: Record<string, string> = { paid: "Paid", scheduled: "Scheduled", owed: "Owed", upcoming: "Coming up", untracked: "Not tracked" };
+
+// Month by month: ✓ paid, ◷ scheduled, ✗ still owed. Words too, never color alone.
+export function MonthTracker({ cells }: { cells: { key: string; label: string; due: string; state: string; payment?: { paid_on: string } }[] }) {
+  if (!cells.length) return null;
+  return (
+    <div className="months" role="list">
+      {cells.map((c) => (
+        <div key={c.key} className={`month ${c.state}`} role="listitem" aria-label={`${c.label}: ${WORD[c.state]}`}>
+          <span className="m">{c.label}</span>
+          <span className="mark" aria-hidden>
+            {MARK[c.state]}
+          </span>
+          <span className="w">{c.state === "scheduled" && c.payment ? shortDate(c.payment.paid_on) : WORD[c.state]}</span>
+        </div>
+      ))}
+    </div>
   );
 }
