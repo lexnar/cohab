@@ -1,11 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { loadHouse, loadMe, loadNotesFor } from "@/lib/home";
 import { createClient } from "@/lib/supabase/server";
 import { STARTER_CHORES, TEMPLATES } from "@/lib/template";
 import { earnedCredits } from "@/lib/value";
+import { sendAll, type Payload, type Target } from "@/lib/push";
 
 const refresh = () => revalidatePath("/", "layout");
 
@@ -237,7 +239,7 @@ export async function addComment(choreId: string, formData: FormData) {
 
 export type NoteState = { error?: string };
 export async function sendNote(_prev: NoteState, formData: FormData): Promise<NoteState> {
-  const { supabase, userId, home, members } = await ctx();
+  const { supabase, userId, home, members, me } = await ctx();
   const to = str(formData, "to");
   if (!members.some((m) => m.id === to && m.id !== userId)) return { error: "Pick who it's for." };
   const kind = (["text", "drawing", "photo", "coupon"] as const).find((k) => k === str(formData, "kind")) ?? "text";
@@ -255,6 +257,9 @@ export async function sendNote(_prev: NoteState, formData: FormData): Promise<No
   if (!body && !image_path) return { error: kind === "drawing" ? "Draw something first." : kind === "photo" ? "Pick a photo first." : "Write something first." };
   const { error } = await supabase.from("notes").insert({ home_id: home.id, from_id: userId, to_id: to, kind, body, image_path, cost });
   if (error) return { error: "That didn't send. Try again." };
+  // Let them know, without saying what it is: the note itself stays a surprise.
+  const from = me?.display_name || "Someone";
+  after(() => notify(supabase, [to], "notes", { title: `${from} left you a note`, body: cost > 0 ? "It opens after a chore or two." : "It's ready to open.", url: "/notes", tag: "note" }));
   refresh();
   redirect("/notes?tab=sent&sent=1");
 }
@@ -428,4 +433,154 @@ export async function addFloor(formData: FormData) {
   const { data } = await supabase.from("floors").insert({ home_id: home.id, name, position: count ?? 0, width: 350, height: 300 }).select("id").single();
   refresh();
   redirect(data ? `/house/edit?floor=${data.id}` : "/house");
+}
+
+// Notifications -----------------------------------------------------------------------------
+
+type Db = Awaited<ReturnType<typeof createClient>>;
+async function notify(supabase: Db, users: string[], kind: "notes" | "test", payload: Payload) {
+  const { data } = await supabase.rpc("push_targets", { p_users: users, p_kind: kind });
+  const { sent, gone } = await sendAll(((data ?? []) as Target[]).map((target) => ({ target, payload })));
+  for (const e of new Set(gone)) await supabase.rpc("push_forget", { p_endpoint: e });
+  return sent;
+}
+
+export async function savePushSubscription(sub: { endpoint: string; keys?: { p256dh?: string; auth?: string } }, device: string) {
+  const { supabase, userId } = await ctx();
+  if (!sub?.endpoint || !sub.keys?.p256dh || !sub.keys?.auth) return { ok: false };
+  // The same device signing in as someone else takes the subscription over.
+  await supabase.rpc("push_forget", { p_endpoint: sub.endpoint });
+  const { error } = await supabase.from("push_subscriptions").insert({ user_id: userId, endpoint: sub.endpoint, p256dh: sub.keys.p256dh, auth: sub.keys.auth, device: device.slice(0, 80) });
+  return { ok: !error };
+}
+
+export async function removePushSubscription(endpoint: string) {
+  const { supabase } = await ctx();
+  await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint);
+  return { ok: true };
+}
+
+export async function sendTestPush() {
+  const { supabase, userId } = await ctx();
+  const sent = await notify(supabase, [userId], "test", { title: "Hi from CoHab", body: "Notifications work on this device.", url: "/settings", tag: "test" });
+  return { sent };
+}
+
+export async function saveNotifyPrefs(formData: FormData) {
+  const { supabase, userId } = await ctx();
+  const hour = (k: string, d: number, lo: number, hi: number) => {
+    const n = Number(formData.get(k));
+    return Number.isInteger(n) && n >= lo && n <= hi ? n : d;
+  };
+  await supabase.from("notify_prefs").upsert({
+    user_id: userId,
+    must_dos: formData.get("must_dos") === "on",
+    notes: formData.get("notes") === "on",
+    bills: formData.get("bills") === "on",
+    am_hour: hour("am_hour", 9, 5, 11),
+    pm_hour: hour("pm_hour", 19, 13, 23),
+    quiet_start: hour("quiet_start", 22, 0, 23),
+    quiet_end: hour("quiet_end", 8, 0, 23),
+  });
+  refresh();
+  redirect("/settings?saved=1#notify");
+}
+
+// Bills ------------------------------------------------------------------------------------
+
+const CADENCE_VALUES = ["weekly", "biweekly", "monthly", "every2months", "quarterly", "twiceyearly", "yearly", "once"];
+
+function billFromForm(fd: FormData, memberIds: string[]) {
+  const amountText = str(fd, "amount", 20).replace(/[$,\s]/g, "");
+  const amount = amountText === "" ? null : Math.max(0, Math.round(Number(amountText) * 100) / 100);
+  const cadence = CADENCE_VALUES.includes(str(fd, "cadence")) ? str(fd, "cadence") : "monthly";
+  const due = str(fd, "next_due", 10);
+  const payer = str(fd, "payer");
+  const split: Record<string, number> = {};
+  if (str(fd, "split_mode") === "custom") {
+    for (const id of memberIds) {
+      const p = Number(str(fd, `split_${id}`, 6));
+      if (p > 0) split[id] = Math.min(100, p);
+    }
+  }
+  const link = str(fd, "link", 300);
+  return {
+    name: str(fd, "name", 60) || "Bill",
+    amount: amount != null && Number.isFinite(amount) ? amount : null,
+    varies: fd.get("varies") === "on",
+    cadence,
+    next_due: /^\d{4}-\d{2}-\d{2}$/.test(due) ? due : null,
+    autopay: fd.get("autopay") === "on",
+    pocket: str(fd, "pocket", 60),
+    category: str(fd, "category", 40),
+    payer: memberIds.includes(payer) ? payer : null,
+    split,
+    link: /^https?:\/\//i.test(link) || link === "" ? link : `https://${link}`,
+    notes: str(fd, "notes", 1000),
+    remind_days: Math.min(14, Math.max(0, Number(str(fd, "remind_days")) || 0)),
+  };
+}
+
+export async function addBill(formData: FormData) {
+  const { supabase, userId, home, members } = await ctx();
+  const row = billFromForm(formData, members.map((m) => m.id));
+  if (!row.next_due) redirect("/bills/new?missing=1");
+  await supabase.from("bills").insert({ ...row, home_id: home.id, created_by: userId });
+  refresh();
+  redirect(formData.get("another") ? "/bills/new?added=1" : "/bills");
+}
+
+export async function updateBill(id: string, formData: FormData) {
+  const { supabase, members } = await ctx();
+  await supabase.from("bills").update(billFromForm(formData, members.map((m) => m.id))).eq("id", id);
+  refresh();
+  redirect(`/bill/${id}?saved=1`);
+}
+
+export async function archiveBill(id: string, archived: boolean) {
+  const { supabase } = await ctx();
+  await supabase.from("bills").update({ archived }).eq("id", id);
+  refresh();
+  redirect(archived ? "/bills" : `/bill/${id}`);
+}
+
+// Paid: log it against the date it was due, and move the bill to its next date.
+export async function payBill(id: string, back: string, formData?: FormData) {
+  const { supabase, userId, home } = await ctx();
+  const { data: b } = await supabase.from("bills").select("id, amount, cadence, next_due").eq("id", id).maybeSingle();
+  if (!b?.next_due) redirect(back);
+  const amountText = formData ? str(formData, "amount", 20).replace(/[$,\s]/g, "") : "";
+  const amount = amountText !== "" && Number.isFinite(Number(amountText)) ? Number(amountText) : b.amount;
+  const { error } = await supabase.from("bill_payments").insert({ home_id: home.id, bill_id: id, due: b.next_due, amount, paid_by: userId, note: formData ? str(formData, "note", 300) : "" });
+  if (!error) {
+    const { data: next } = await supabase.rpc("next_bill_date", { d: b.next_due, cadence: b.cadence });
+    await supabase.from("bills").update({ next_due: next ?? null, archived: next == null }).eq("id", id);
+  }
+  refresh();
+  redirect(back);
+}
+
+// Undo a payment: the bill goes back to that due date.
+export async function undoPayment(paymentId: string, back: string) {
+  const { supabase } = await ctx();
+  const { data: p } = await supabase.from("bill_payments").select("id, bill_id, due").eq("id", paymentId).maybeSingle();
+  if (p) {
+    await supabase.from("bill_payments").delete().eq("id", p.id);
+    await supabase.from("bills").update({ next_due: p.due, archived: false }).eq("id", p.bill_id);
+  }
+  refresh();
+  redirect(back);
+}
+
+export async function saveMoneyPrefs(formData: FormData) {
+  const { supabase, home, members } = await ctx();
+  const paydays: Record<string, string> = {};
+  for (const m of members) {
+    const v = str(formData, `payday_${m.id}`);
+    if (["weekly", "biweekly", "semimonthly", "monthly"].includes(v)) paydays[m.id] = v;
+  }
+  const cushion = Math.min(50, Math.max(0, Number(str(formData, "cushion")) || 0));
+  await supabase.from("money_prefs").upsert({ home_id: home.id, paydays, cushion });
+  refresh();
+  redirect("/bills/plan?saved=1");
 }

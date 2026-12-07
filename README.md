@@ -25,6 +25,19 @@ Next.js 16 + Supabase + Vercel, same setup as Karaoke Passport.
 5. **Install it**: open the site on each phone or tablet. iPhone/iPad: Share → Add to Home
    Screen. Android: menu → Install app.
 
+## Notifications and bills (0006)
+
+1. Run `supabase/migrations/0006_push_bills.sql` in the SQL Editor. It also turns on Supabase Cron and schedules
+   `cohab-reminders` (every 15 minutes). If it prints "Reminder schedule not set up", turn on the Cron
+   integration in Supabase and run the last block of the file again.
+2. In Vercel, add `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (Settings → Environment Variables, all environments),
+   then redeploy. Make new ones with `npx web-push generate-vapid-keys` if they're ever lost; everyone then turns
+   notifications on again.
+3. Each person turns notifications on per device in Settings. iPhone/iPad: only from the home-screen app (iOS 16.4+).
+
+The scheduler calls `/api/remind` with a secret that lives only in the database (`cohab_private.settings`); the
+route hands it back to `push_due()`, which checks it, works out what's due, and remembers what it sent.
+
 ## How the beta works
 
 - **Must-dos** (pets, meds) are always listed first and never part of rewards.

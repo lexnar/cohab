@@ -2,9 +2,12 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import QRCode from "qrcode";
 import { redirect } from "next/navigation";
-import { renameHome, saveSettings } from "../actions";
+import { renameHome, saveNotifyPrefs, saveSettings } from "../actions";
 import { CopyButton, Submit } from "@/components/client";
+import { PushDevice } from "@/components/push";
 import { Shell } from "@/components/shell";
+import { vapidPublicKey } from "@/lib/push";
+import { createClient } from "@/lib/supabase/server";
 import { loadMe } from "@/lib/home";
 
 export const metadata = { title: "Settings · CoHab" };
@@ -23,6 +26,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   if (!user || !home || !me) redirect("/");
   const h = await headers();
   const joinUrl = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host") ?? "cohabapp.vercel.app"}/join/${home.join_code}`;
+  const supabase = await createClient();
+  const { data: prefs } = await supabase.from("notify_prefs").select("must_dos, notes, bills, am_hour, pm_hour, quiet_start, quiet_end").eq("user_id", user.id).maybeSingle();
+  const p = prefs ?? { must_dos: true, notes: true, bills: true, am_hour: 9, pm_hour: 19, quiet_start: 22, quiet_end: 8 };
   const qr = await QRCode.toString(joinUrl, { type: "svg", margin: 1, color: { dark: "#16302b", light: "#ffffff" } });
 
   return (
@@ -78,6 +84,50 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <Submit pendingText="Saving…">Save</Submit>
       </form>
 
+      <section id="notify" className="card stack">
+        <h2>Notifications</h2>
+        <p className="muted small">One gentle nudge at a time, never a pile. Off until you turn it on here.</p>
+        <PushDevice publicKey={vapidPublicKey} />
+        <form action={saveNotifyPrefs} className="form">
+          <label className="toggle">
+            <span>
+              Must-dos still open
+              <span className="muted small" style={{ display: "block" }}>
+                Meds and meals: once in the morning, once in the evening, only if something&rsquo;s left
+              </span>
+            </span>
+            <input type="checkbox" name="must_dos" defaultChecked={p.must_dos} />
+          </label>
+          <div className="row wrap" style={{ gap: 12 }}>
+            <HourSelect name="am_hour" label="Morning nudge" value={p.am_hour} from={5} to={11} />
+            <HourSelect name="pm_hour" label="Evening nudge" value={p.pm_hour} from={13} to={23} />
+          </div>
+          <label className="toggle">
+            <span>
+              Notes for me
+              <span className="muted small" style={{ display: "block" }}>
+                Just that one arrived, never what it says
+              </span>
+            </span>
+            <input type="checkbox" name="notes" defaultChecked={p.notes} />
+          </label>
+          <label className="toggle">
+            <span>
+              Bills coming up
+              <span className="muted small" style={{ display: "block" }}>
+                A heads-up before bills that aren&rsquo;t on autopay
+              </span>
+            </span>
+            <input type="checkbox" name="bills" defaultChecked={p.bills} />
+          </label>
+          <div className="row wrap" style={{ gap: 12 }}>
+            <HourSelect name="quiet_start" label="Quiet from" value={p.quiet_start} from={0} to={23} />
+            <HourSelect name="quiet_end" label="until" value={p.quiet_end} from={0} to={23} />
+          </div>
+          <Submit pendingText="Saving…">Save notifications</Submit>
+        </form>
+      </section>
+
       <section className="card stack">
         <h2>{home.name}</h2>
         <p className="muted">
@@ -117,5 +167,22 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </Submit>
       </form>
     </Shell>
+  );
+}
+
+const hourLabel = (h: number) => (h === 0 ? "Midnight" : h === 12 ? "Noon" : h < 12 ? `${h} AM` : `${h - 12} PM`);
+
+function HourSelect({ name, label, value, from, to }: { name: string; label: string; value: number; from: number; to: number }) {
+  return (
+    <label className="stack" style={{ gap: 4, flex: "1 1 140px" }}>
+      <span className="label">{label}</span>
+      <select name={name} className="field" defaultValue={value}>
+        {Array.from({ length: to - from + 1 }, (_, i) => from + i).map((h) => (
+          <option key={h} value={h}>
+            {hourLabel(h)}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

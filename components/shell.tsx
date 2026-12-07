@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { loadMe, loadNotesFor } from "@/lib/home";
 import { InstallPrompt, RefreshOnFocus, TweakButton } from "./client";
-import { HomeIcon, HouseIcon, NotesIcon, PawIcon, TuneIcon } from "./icons";
+import { ServiceWorker } from "./push";
+import { BillIcon, HomeIcon, HouseIcon, NotesIcon, PawIcon, TuneIcon } from "./icons";
 
-type Tab = "home" | "house" | "pets" | "notes" | "tune" | null;
+type Tab = "home" | "house" | "pets" | "bills" | "notes" | "tune" | null;
 
 // The frame around every signed-in screen: nav (bottom on phones, a rail on tablets and
 // laptops), the tweak button, and refreshing when you come back to the app.
@@ -28,12 +29,14 @@ export async function Shell({ active, wide, children }: { active: Tab; wide?: bo
         {item("home", "/", "Home", <HomeIcon size={26} />)}
         {item("house", "/house", "House", <HouseIcon size={26} />)}
         {item("pets", "/pets", "Pets", <PawIcon size={26} />)}
+        {item("bills", "/bills", "Bills", <BillIcon size={26} />)}
         {item("notes", "/notes", "Notes", <NotesIcon size={26} />, notesDot)}
         {item("tune", "/tune", "Tune", <TuneIcon size={26} />)}
       </nav>
       <main className={`main${wide ? " wide" : ""}`}>{children}</main>
       {home && <TweakButton />}
       <RefreshOnFocus />
+      <ServiceWorker />
       {home && <InstallPrompt />}
     </div>
   );

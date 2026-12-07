@@ -109,7 +109,7 @@ p { margin: 0; }
 .nav {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
   background: var(--surface); border-top: 1px solid var(--line);
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px;
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px;
   padding: 8px max(6px, env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom));
 }
 .nav a {
@@ -268,3 +268,20 @@ button[aria-busy="true"] { opacity: 0.7; }
 .qr svg { display: block; width: 100%; height: auto; }
 .install { position: fixed; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 30; max-width: 520px; margin: 0 auto; background: var(--surface); border: 2px solid var(--accent); border-radius: 18px; padding: 14px 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.14); display: flex; flex-direction: column; gap: 10px; }
 @media (min-width: 900px) { .install { left: auto; right: 24px; bottom: 24px; width: 380px; } }
+
+/* Bills */
+.billrow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.billrow:first-child { border-top: 0; }
+.billrow .bname { display: flex; flex-direction: column; gap: 2px; color: inherit; text-decoration: none; min-height: 44px; justify-content: center; }
+.billrow form { margin: 0; }
+.amt, .num { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.tag.auto { background: var(--accent-soft); color: var(--accent-deep); }
+.splitbox:has(input[name="payer"]:not([value=""]):checked) .shared-only { display: none; }
+.custom-split { display: none; }
+.splitbox:has(input[name="split_mode"][value="custom"]:checked) .custom-split { display: grid; }
+.meterbar { height: 10px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.meterbar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.ptable { width: 100%; border-collapse: collapse; }
+.ptable th, .ptable td { text-align: left; padding: 8px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+.ptable th { font-size: 0.8em; color: var(--muted); font-weight: 600; border-top: 0; }
+.ptable td.num, .ptable th.num { text-align: right; }

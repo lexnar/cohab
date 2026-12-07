@@ -37,3 +37,4 @@ export const Logo = ({ size = 26 }: { size?: number }) =>
   svg(size, undefined, <><path d="M3 11l9-7 9 7" stroke="#fff" /><path d="M5 10v10h14V10" stroke="#fff" /><path d="M9.5 15.5c1.5 1.5 3.5 1.5 5 0" stroke="#fff" /></>);
 export const PawIcon = ({ size = 24, label }: P) =>
   svg(size, label, <><ellipse cx="12" cy="16" rx="5" ry="4" /><circle cx="6" cy="10" r="2" /><circle cx="10" cy="6" r="2" /><circle cx="14" cy="6" r="2" /><circle cx="18" cy="10" r="2" /></>, true);
+export const BillIcon = ({ size = 24, label }: P) => svg(size, label, <><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6M9 16h3" /></>);

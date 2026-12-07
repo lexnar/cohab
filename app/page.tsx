@@ -3,10 +3,11 @@ import { createHome } from "./actions";
 import { ChoreCard, FewThenFold, MustDosCovered } from "@/components/chores";
 import { MustDoGroups } from "@/components/pets";
 import { Submit } from "@/components/client";
-import { MailIcon } from "@/components/icons";
+import { BillIcon, MailIcon } from "@/components/icons";
 import { JoinForm } from "@/components/join";
 import { Shell } from "@/components/shell";
 import { SignInForm } from "@/components/sign-in";
+import { daysUntil, dueLabel, loadBills, money } from "@/lib/bills";
 import { aboutChores, groupMustDos, loadHouse, loadMe, loadNotesFor, loadPets, nameOf } from "@/lib/home";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import { greeting } from "@/lib/time";
@@ -19,7 +20,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   if (!user) return <Welcome google />;
   if (!home) return <Onboarding problem={(await searchParams).setup} />;
 
-  const [house, notes, { pets }] = await Promise.all([loadHouse(home.id, user.id, members.length), loadNotesFor(home.id, user.id), loadPets(home.id)]);
+  const [house, notes, { pets }, { bills }] = await Promise.all([loadHouse(home.id, user.id, members.length), loadNotesFor(home.id, user.id), loadPets(home.id), loadBills(home.id)]);
+  // Bills to handle by hand soon (not autopay), shared or mine.
+  const billsSoon = bills.filter((b) => !b.archived && !b.autopay && b.next_due && (!b.payer || b.payer === user.id) && daysUntil(b.next_due) <= Math.max(b.remind_days, 3));
   const show = me?.one_at_a_time ? 1 : 3;
   const anyObligations = house.chores.some((c) => c.kind === "obligation");
   const firstName = me?.display_name || "there";
@@ -57,6 +60,18 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               <span className="small" style={{ marginLeft: "auto" }}>
                 {aboutChores(notes.next.remaining)} to open
               </span>
+            </Link>
+          )}
+
+          {billsSoon.length > 0 && (
+            <Link href={billsSoon.length === 1 ? `/bill/${billsSoon[0].id}` : "/bills"} className="banner" style={{ background: "var(--surface)", color: "inherit", border: "2px solid var(--line)" }}>
+              <BillIcon />
+              <span style={{ fontWeight: 600 }}>{billsSoon.length === 1 ? `${billsSoon[0].name}: ${dueLabel(billsSoon[0].next_due!).replace(/^Due/, "due").replace(/^Was/, "was")}` : `${billsSoon.length} bills coming up`}</span>
+              {billsSoon.length === 1 && billsSoon[0].amount != null && (
+                <span className="small num" style={{ marginLeft: "auto" }}>
+                  {money(billsSoon[0].amount)}
+                </span>
+              )}
             </Link>
           )}
 
