@@ -1,3 +1,4 @@
+import { personColor } from "@/lib/themes";
 import { notFound, redirect } from "next/navigation";
 import { addComment, propose, toggleTalk, unsettle } from "../../actions";
 import { Submit } from "@/components/client";
@@ -9,7 +10,6 @@ import { LEVELS } from "@/lib/value";
 
 export const metadata = { title: "Talk it over · CoHab" };
 
-const COLORS: Record<string, string> = { teal: "#1f7a72", purple: "#4b3d8f", rust: "#a5492c", blue: "#2e5c8a", charcoal: "#2b2b2b" };
 const levelName = (l: number) => {
   if (Number.isInteger(l)) return LEVELS[l - 1]?.name ?? "";
   return `Between ${LEVELS[Math.floor(l) - 1]?.name} and ${LEVELS[Math.ceil(l) - 1]?.name}`;
@@ -51,7 +51,7 @@ export default async function SettlePage({ params }: { params: Promise<{ id: str
           const p = props?.find((x) => x.user_id === m.id);
           return (
             <div key={m.id} className="card" style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
-              <span className="av" style={{ background: COLORS[m.color] ?? COLORS.teal }}>
+              <span className="av" style={{ background: personColor(m.color) }}>
                 {(m.display_name || "?").slice(0, 1).toUpperCase()}
               </span>
               <div className="stack" style={{ gap: 6 }}>

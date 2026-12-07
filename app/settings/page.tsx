@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { renameHome, saveNotifyPrefs, saveSettings } from "../actions";
 import { CopyButton, Submit } from "@/components/client";
 import { PushDevice } from "@/components/push";
+import { MODES, THEMES, themeOf } from "@/lib/themes";
 import { Shell } from "@/components/shell";
 import { vapidPublicKey } from "@/lib/push";
 import { createClient } from "@/lib/supabase/server";
@@ -12,13 +13,6 @@ import { loadMe } from "@/lib/home";
 
 export const metadata = { title: "Settings · CoHab" };
 
-const COLORS = [
-  { v: "teal", c: "#1f7a72", name: "Teal" },
-  { v: "purple", c: "#4b3d8f", name: "Purple" },
-  { v: "rust", c: "#a5492c", name: "Rust" },
-  { v: "blue", c: "#2e5c8a", name: "Blue" },
-  { v: "charcoal", c: "#2b2b2b", name: "Charcoal" },
-];
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   const { saved } = await searchParams;
@@ -29,7 +23,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const supabase = await createClient();
   const { data: prefs } = await supabase.from("notify_prefs").select("must_dos, notes, bills, catch_up, catch_up_hour, am_hour, pm_hour, quiet_start, quiet_end").eq("user_id", user.id).maybeSingle();
   const p = prefs ?? { must_dos: true, notes: true, bills: true, catch_up: true, catch_up_hour: 21, am_hour: 9, pm_hour: 19, quiet_start: 22, quiet_end: 8 };
-  const qr = await QRCode.toString(joinUrl, { type: "svg", margin: 1, color: { dark: "#16302b", light: "#ffffff" } });
+  const qr = await QRCode.toString(joinUrl, { type: "svg", margin: 1, color: { dark: "#111111", light: "#ffffff" } });
 
   return (
     <Shell active={null}>
@@ -44,13 +38,36 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <input id="s-name" name="display_name" className="field" maxLength={40} defaultValue={me.display_name} />
         <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="label" style={{ marginBottom: 8 }}>
-            Color
+            Theme
           </legend>
-          <div className="row wrap">
-            {COLORS.map((c) => (
-              <label key={c.v} title={c.name}>
-                <input type="radio" name="color" value={c.v} defaultChecked={me.color === c.v} className="sr" />
-                <span className="pen" style={{ background: c.c, display: "block" }} aria-label={c.name} />
+          <div className="themes">
+            {THEMES.map((t) => (
+              <label key={t.v} className="themepick">
+                <input type="radio" name="color" value={t.v} defaultChecked={themeOf(me.color).v === t.v} className="sr" />
+                <span className="swatch" aria-hidden>
+                  {([t.light, t.dark] as const).map((c, i) => (
+                    <span key={i} style={{ background: c.bg }}>
+                      <span className="mini" style={{ background: c.surface }}>
+                        <i style={{ background: c.ink }} />
+                        <b style={{ background: c.accent }} />
+                      </span>
+                    </span>
+                  ))}
+                </span>
+                <span className="tname">{t.name}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset className="stack" style={{ border: 0, padding: 0, margin: 0 }}>
+          <legend className="label" style={{ marginBottom: 8 }}>
+            Light or dark
+          </legend>
+          <div className="chips">
+            {MODES.map((m) => (
+              <label key={m.v}>
+                <input type="radio" name="mode" value={m.v} defaultChecked={(me.mode ?? "auto") === m.v} className="sr" />
+                <span className="chip">{m.name}</span>
               </label>
             ))}
           </div>

@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { STARTER_CHORES, TEMPLATES } from "@/lib/template";
 import { earnedCredits } from "@/lib/value";
 import { sendAll, type Payload, type Target } from "@/lib/push";
+import { THEME_IDS } from "@/lib/themes";
 
 const refresh = () => revalidatePath("/", "layout");
 
@@ -290,13 +291,15 @@ export async function saveSettings(formData: FormData) {
     .from("profiles")
     .update({
       display_name: str(formData, "display_name", 40),
-      color: ["teal", "purple", "rust", "blue", "charcoal"].includes(color) ? color : "teal",
+      color: THEME_IDS.includes(color) ? color : "teal",
       big_text: formData.get("big_text") === "on",
       one_at_a_time: formData.get("one_at_a_time") === "on",
       show_heat: formData.get("show_heat") === "on",
       show_streak: formData.get("show_streak") === "on",
     })
     .eq("id", userId);
+  const mode = str(formData, "mode");
+  await supabase.from("profiles").update({ mode: ["auto", "light", "dark"].includes(mode) ? mode : "auto" }).eq("id", userId);
   refresh();
   redirect("/settings?saved=1");
 }

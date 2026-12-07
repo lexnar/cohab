@@ -9,6 +9,7 @@ export type Profile = {
   display_name: string;
   color: string;
   big_text: boolean;
+  mode?: "auto" | "light" | "dark";
   one_at_a_time: boolean;
   show_heat: boolean;
   show_streak: boolean;
@@ -55,7 +56,7 @@ export const loadMe = cache(async () => {
   if (!user) return { user: null, me: null, home: null, members: [] as Profile[] };
   const supabase = await createClient();
   const [{ data: me }, { data: membership }] = await Promise.all([
-    supabase.from("profiles").select("id, display_name, color, big_text, one_at_a_time, show_heat, show_streak").eq("id", user.id).maybeSingle<Profile>(),
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle<Profile>(),
     supabase.from("home_members").select("home_id, homes(id, name, join_code)").eq("user_id", user.id).order("joined_at").limit(1).maybeSingle(),
   ]);
   const home = (membership?.homes as unknown as Home | null) ?? null;

@@ -4,6 +4,7 @@ import "@fontsource/caveat/500.css";
 import "./globals.css";
 import { loadMe } from "@/lib/home";
 import { supabaseConfigured } from "@/lib/supabase/env";
+import { themeOf } from "@/lib/themes";
 
 export const metadata: Metadata = {
   title: "CoHab",
@@ -11,21 +12,32 @@ export const metadata: Metadata = {
   appleWebApp: { title: "CoHab", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f2f7f5" },
-    { media: "(prefers-color-scheme: dark)", color: "#101816" },
-  ],
-};
+// The phone's status bar takes the person's theme too.
+export async function generateViewport(): Promise<Viewport> {
+  const { me } = supabaseConfigured ? await loadMe() : { me: null };
+  const t = themeOf(me?.color);
+  const mode = me?.mode ?? "auto";
+  return {
+    width: "device-width",
+    initialScale: 1,
+    viewportFit: "cover",
+    themeColor:
+      mode === "auto"
+        ? [
+            { media: "(prefers-color-scheme: light)", color: t.light.bg },
+            { media: "(prefers-color-scheme: dark)", color: t.dark.bg },
+          ]
+        : mode === "dark"
+          ? t.dark.bg
+          : t.light.bg,
+  };
+}
 
-// Each person's color and text size apply everywhere they go in the app.
+// Each person's theme, light/dark choice and text size apply everywhere they go in the app.
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const { me } = supabaseConfigured ? await loadMe() : { me: null };
   return (
-    <html lang="en" data-color={me?.color ?? "teal"} data-big={me?.big_text ? "true" : "false"}>
+    <html lang="en" data-color={themeOf(me?.color).v} data-theme={me?.mode && me.mode !== "auto" ? me.mode : undefined} data-big={me?.big_text ? "true" : "false"}>
       <body>{children}</body>
     </html>
   );
