@@ -184,24 +184,35 @@ export async function matchPayments(db: Db, link: Link) {
   let n = 0;
   for (const b of bills) {
     const mine = (txns ?? []).filter((t) => (b.match_key?.startsWith("stream:") && t.stream === b.match_key.slice(7)) || (b.match_norm && norm(t.merchant || t.name) === b.match_norm));
-    const { data: pays } = await db.from("bill_payments").select("id, due, note").eq("bill_id", b.id).gte("due", since);
+    const { data: pays } = await db.from("bill_payments").select("id, due, paid_on, note").eq("bill_id", b.id).gte("due", since);
     let next: string | null = b.next_due;
     for (const t of mine) {
       if ((pays ?? []).some((p) => p.note.includes(`[${t.id.slice(-6)}]`))) continue;
-      const near = (pays ?? []).find((p) => Math.abs(days(p.due, t.date)) <= 7 && !p.note.startsWith("From the bank"));
+      const amt = Number(t.amount);
+      // One charge can cover two or three months at once (a double payment).
+      const k = b.amount && Number(b.amount) > 0 ? Math.round(amt / Number(b.amount)) : 1;
+      const times = k >= 2 && k <= 3 && Math.abs(amt - k * Number(b.amount)) <= Math.max(1, amt * 0.02) ? k : 1;
+      const each = Math.round((amt / times) * 100) / 100;
       const note = `From the bank [${t.id.slice(-6)}]`;
-      if (near) {
-        // Autopay already logged it on the day; fill in the real amount and date.
-        await db.from("bill_payments").update({ amount: Number(t.amount), paid_on: t.date, note }).eq("id", near.id);
-        near.note = note;
+      let left = times;
+      // Payments already logged (autopay on the day, or scheduled by hand) get the real details.
+      for (const p of pays ?? []) {
+        if (!left) break;
+        if (p.note.startsWith("From the bank")) continue;
+        if (Math.abs(days(p.paid_on, t.date)) > 7 && Math.abs(days(p.due, t.date)) > 7) continue;
+        await db.from("bill_payments").update({ amount: each, paid_on: t.date, note }).eq("id", p.id);
+        p.note = note;
+        left--;
         n++;
-      } else if (next && Math.abs(days(next, t.date)) <= 7) {
-        const { error } = await db.from("bill_payments").insert({ home_id: b.home_id, bill_id: b.id, due: next, amount: Number(t.amount), paid_on: t.date, auto: true, note });
-        if (!error) {
-          (pays ?? []).push({ id: "", due: next, note });
-          next = nextDate(next, b.cadence as Cadence);
-          n++;
-        }
+      }
+      // The rest pays the oldest open months. While a bill is behind, a late charge still counts.
+      while (left && next && days(t.date, next) >= -7) {
+        const { error } = await db.from("bill_payments").insert({ home_id: b.home_id, bill_id: b.id, due: next, amount: each, paid_on: t.date, auto: true, note });
+        if (error) break;
+        (pays ?? []).push({ id: "", due: next, paid_on: t.date, note });
+        next = nextDate(next, b.cadence as Cadence);
+        left--;
+        n++;
       }
     }
     if (next !== b.next_due) await db.from("bills").update({ next_due: next, archived: next == null }).eq("id", b.id);
