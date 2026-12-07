@@ -40,6 +40,19 @@ Next.js 16 + Supabase + Vercel, same setup as Karaoke Passport.
 The scheduler calls `/api/remind` with a secret that lives only in the database (`cohab_private.settings`); the
 route hands it back to `push_due()`, which checks it, works out what's due, and remembers what it sent.
 
+## Bank connection (0009, Plaid)
+
+1. Run `supabase/migrations/0009_bank.sql`.
+2. In Vercel: `PLAID_CLIENT_ID` and `PLAID_SECRET` (the Production secret from the Plaid dashboard). Optional:
+   `PLAID_ENV=sandbox` to test with Plaid's fake banks.
+3. Bills tab → Connect Crew. Plaid's own window handles the bank sign-in.
+
+What comes from the bank (the connection, transactions, the "Found in Crew" list) is visible only to the person who
+connected it; only bills they add are shared. The bank token is stored encrypted with a key made from `PLAID_SECRET`,
+so changing that secret means connecting again (which uses one of the free plan's 10 connections). CoHab only reads;
+it can't move money. Recurring charges come from Plaid's recurring detection when the plan has it, otherwise from
+CoHab's own look at the last year of transactions.
+
 ## How the beta works
 
 - **Must-dos** (pets, meds) are always listed first and never part of rewards.

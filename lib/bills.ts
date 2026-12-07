@@ -20,6 +20,7 @@ export type Bill = {
   notes: string;
   remind_days: number;
   archived: boolean;
+  match_key?: string | null;
 };
 export type Payment = { id: string; bill_id: string; due: string; amount: number | null; paid_on: string; paid_by: string | null; auto: boolean; note: string; created_at: string };
 export type Payday = "weekly" | "biweekly" | "semimonthly" | "monthly";
@@ -126,7 +127,7 @@ export const loadBills = cache(async (homeId: string) => {
   await supabase.rpc("bills_catch_up", { p_home: homeId });
   const since = key(new Date(Date.now() - 400 * 86400000));
   const [{ data: bills }, { data: payments }, { data: prefs }] = await Promise.all([
-    supabase.from("bills").select("id, name, amount, varies, cadence, next_due, autopay, pocket, category, payer, split, link, notes, remind_days, archived").eq("home_id", homeId).order("next_due", { nullsFirst: false }),
+    supabase.from("bills").select("*").eq("home_id", homeId).order("next_due", { nullsFirst: false }),
     supabase.from("bill_payments").select("id, bill_id, due, amount, paid_on, paid_by, auto, note, created_at").eq("home_id", homeId).gte("due", since).order("due", { ascending: false }),
     supabase.from("money_prefs").select("paydays, cushion").eq("home_id", homeId).maybeSingle(),
   ]);

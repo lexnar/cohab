@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { undoPayment } from "../actions";
+import { BankSync, ConnectBank } from "@/components/bank";
 import { BillRow } from "@/components/bills";
+import { FoundCard } from "@/components/found";
+import { loadBank } from "@/lib/bank";
+import { plaidConfigured } from "@/lib/plaid";
 import { Submit } from "@/components/client";
 import { Shell } from "@/components/shell";
 import { daysUntil, loadBills, money, monthBounds, occurrences, perMonth, shares, shortDate } from "@/lib/bills";
@@ -13,7 +17,8 @@ export const metadata = { title: "Bills · CoHab" };
 export default async function BillsPage() {
   const { user, home, members } = await loadMe();
   if (!user || !home) redirect("/");
-  const { bills, payments } = await loadBills(home.id);
+  const [{ bills, payments }, bank] = await Promise.all([loadBills(home.id), plaidConfigured ? loadBank(user.id) : null]);
+  const bankName = bank?.links[0]?.institution || "Crew";
   const today = todayKey();
   const { first, last, name: month } = monthBounds(today);
   const live = bills.filter((b) => !b.archived);
@@ -49,6 +54,27 @@ export default async function BillsPage() {
           </Link>
         </span>
       </div>
+
+      {bank && bank.links.length === 0 && (
+        <section className="card stack">
+          <h2>Connect Crew</h2>
+          <p className="muted">CoHab finds the charges that repeat and offers them as bills, then marks them paid when they come through. Only you see what it finds. It can&rsquo;t move money.</p>
+          <ConnectBank />
+        </section>
+      )}
+      {bank && bank.links.length > 0 && (
+        <>
+          <FoundCard found={bank.waiting} bills={bills} institution={bankName} />
+          <div className="row between wrap small muted">
+            <span>
+              Connected to {bankName}. <BankSync />
+            </span>
+            <Link href="/bills/bank" className="link small">
+              Bank connection
+            </Link>
+          </div>
+        </>
+      )}
 
       {live.length === 0 ? (
         <section className="card stack">
