@@ -285,3 +285,11 @@ button[aria-busy="true"] { opacity: 0.7; }
 .ptable th, .ptable td { text-align: left; padding: 8px 6px; border-top: 1px solid var(--line); vertical-align: top; }
 .ptable th { font-size: 0.8em; color: var(--muted); font-weight: 600; border-top: 0; }
 .ptable td.num, .ptable th.num { text-align: right; }
+
+/* Catch up */
+.catchrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 6px 0; border-top: 1px solid var(--line); }
+.catchrow:first-of-type { border-top: 0; }
+.small-chip { min-height: 40px; padding: 0 14px; font-size: 0.92em; }
+.chip[aria-disabled="true"] { opacity: 0.55; cursor: default; }
+.catchbar { position: sticky; bottom: 140px; display: flex; align-items: center; gap: 16px; padding: 12px 16px; background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius); z-index: 5; }
+@media (min-width: 900px) { .catchbar { bottom: 76px; } }

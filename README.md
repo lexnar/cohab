@@ -33,7 +33,8 @@ Next.js 16 + Supabase + Vercel, same setup as Karaoke Passport.
 2. In Vercel, add `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (Settings → Environment Variables, all environments),
    then redeploy. Make new ones with `npx web-push generate-vapid-keys` if they're ever lost; everyone then turns
    notifications on again.
-3. Each person turns notifications on per device in Settings. iPhone/iPad: only from the home-screen app (iOS 16.4+).
+3. Run `supabase/migrations/0007_catch_up.sql` (the end-of-day "anything get done today?" nudge).
+4. Each person turns notifications on per device in Settings. iPhone/iPad: only from the home-screen app (iOS 16.4+).
 
 The scheduler calls `/api/remind` with a secret that lives only in the database (`cohab_private.settings`); the
 route hands it back to `push_due()`, which checks it, works out what's due, and remembers what it sent.

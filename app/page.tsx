@@ -77,6 +77,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
           <MustDoGroups groups={groupMustDos(house.mustDo, pets)} back="/" />
           {house.mustDo.length === 0 && <MustDosCovered any={anyObligations} />}
+          <Link href="/catchup" className="link small" style={{ alignSelf: "flex-start" }}>
+            Did something earlier? Catch up
+          </Link>
 
           <span className="sec">Up next</span>
           {house.waiting.length ? (

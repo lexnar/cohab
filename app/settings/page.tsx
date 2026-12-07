@@ -27,8 +27,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const h = await headers();
   const joinUrl = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host") ?? "cohabapp.vercel.app"}/join/${home.join_code}`;
   const supabase = await createClient();
-  const { data: prefs } = await supabase.from("notify_prefs").select("must_dos, notes, bills, am_hour, pm_hour, quiet_start, quiet_end").eq("user_id", user.id).maybeSingle();
-  const p = prefs ?? { must_dos: true, notes: true, bills: true, am_hour: 9, pm_hour: 19, quiet_start: 22, quiet_end: 8 };
+  const { data: prefs } = await supabase.from("notify_prefs").select("must_dos, notes, bills, catch_up, catch_up_hour, am_hour, pm_hour, quiet_start, quiet_end").eq("user_id", user.id).maybeSingle();
+  const p = prefs ?? { must_dos: true, notes: true, bills: true, catch_up: true, catch_up_hour: 21, am_hour: 9, pm_hour: 19, quiet_start: 22, quiet_end: 8 };
   const qr = await QRCode.toString(joinUrl, { type: "svg", margin: 1, color: { dark: "#16302b", light: "#ffffff" } });
 
   return (
@@ -101,6 +101,18 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <div className="row wrap" style={{ gap: 12 }}>
             <HourSelect name="am_hour" label="Morning nudge" value={p.am_hour} from={5} to={11} />
             <HourSelect name="pm_hour" label="Evening nudge" value={p.pm_hour} from={13} to={23} />
+          </div>
+          <label className="toggle">
+            <span>
+              End of the day, if nothing was logged
+              <span className="muted small" style={{ display: "block" }}>
+                In case things got done and nobody tapped them. Skipped if either of you logged anything.
+              </span>
+            </span>
+            <input type="checkbox" name="catch_up" defaultChecked={p.catch_up} />
+          </label>
+          <div className="row wrap" style={{ gap: 12 }}>
+            <HourSelect name="catch_up_hour" label="Ask at" value={p.catch_up_hour} from={17} to={23} />
           </div>
           <label className="toggle">
             <span>

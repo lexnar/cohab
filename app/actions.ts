@@ -477,6 +477,8 @@ export async function saveNotifyPrefs(formData: FormData) {
     must_dos: formData.get("must_dos") === "on",
     notes: formData.get("notes") === "on",
     bills: formData.get("bills") === "on",
+    catch_up: formData.get("catch_up") === "on",
+    catch_up_hour: hour("catch_up_hour", 21, 17, 23),
     am_hour: hour("am_hour", 9, 5, 11),
     pm_hour: hour("pm_hour", 19, 13, 23),
     quiet_start: hour("quiet_start", 22, 0, 23),
@@ -583,4 +585,23 @@ export async function saveMoneyPrefs(formData: FormData) {
   await supabase.from("money_prefs").upsert({ home_id: home.id, paydays, cushion });
   refresh();
   redirect("/bills/plan?saved=1");
+}
+
+// Catching up: things that got done earlier but nobody tapped. Morning/evening is picked by
+// hand, so morning meds logged at night still count as the morning dose.
+export async function catchUp(formData: FormData) {
+  const { supabase, userId, home, members } = await ctx();
+  const house = await loadHouse(home.id, userId, members.length);
+  const rows: { home_id: string; chore_id: string; user_id: string; slot: string | null; credits: number }[] = [];
+  for (const pick of formData.getAll("done").map(String)) {
+    const [id, slot] = pick.split(":");
+    const c = house.chores.find((x) => x.id === id);
+    if (!c) continue;
+    if (c.twice && ((slot !== "am" && slot !== "pm") || c.doneSlots[slot])) continue;
+    const before = rows.filter((r) => r.chore_id === id).length;
+    rows.push({ home_id: home.id, chore_id: c.id, user_id: userId, slot: c.twice ? slot : null, credits: earnedCredits({ chore: c, base: c.base, flaggers: c.flaggedBy.length, members: members.length, timesToday: c.timesToday + before, lastDone: before ? new Date().toISOString() : c.lastDone, now: Date.now() }) });
+  }
+  if (rows.length) await supabase.from("completions").insert(rows);
+  refresh();
+  redirect(`/catchup?done=${rows.length}`);
 }
