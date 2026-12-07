@@ -2,6 +2,7 @@ import Link from "next/link";
 import { addFromBank, dismissFromBank, tieToBill } from "@/app/bank-actions";
 import { lookalike, type Found } from "@/lib/bank";
 import { cadenceLabel, dueLabel, money, type Bill } from "@/lib/bills";
+import { BankMark } from "./bank-brand";
 import { Submit } from "./client";
 
 // One recurring charge from the bank, waiting for a yes or no.
@@ -54,7 +55,9 @@ export function FoundCard({ found, bills, institution, show = 4 }: { found: Foun
   return (
     <section className="card stack">
       <div className="row between wrap">
-        <h2>Found in {institution}</h2>
+        <h2 className="row" style={{ gap: 8 }}>
+          Found in <BankMark name={institution} height={18} />
+        </h2>
         <span className="small muted">Only you see this</span>
       </div>
       <p className="small muted">Charges that repeat. Add the ones that are bills; they&rsquo;ll mark themselves paid when the charge comes through.</p>

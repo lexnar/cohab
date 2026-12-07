@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { undoPayment } from "../actions";
 import { BankSync, ConnectBank } from "@/components/bank";
+import { BankMark } from "@/components/bank-brand";
 import { BillRow, DeadlineBanner } from "@/components/bills";
 import { FoundCard } from "@/components/found";
 import { loadBank } from "@/lib/bank";
@@ -60,7 +61,7 @@ export default async function BillsPage() {
       ))}
       {bank && bank.links.length === 0 && (
         <section className="card stack">
-          <h2>Connect Crew</h2>
+          <BankMark name="Crew" height={26} />
           <p className="muted">CoHab finds the charges that repeat and offers them as bills, then marks them paid when they come through. Only you see what it finds. It can&rsquo;t move money.</p>
           <ConnectBank />
         </section>
@@ -70,7 +71,7 @@ export default async function BillsPage() {
           <FoundCard found={bank.waiting} bills={bills} institution={bankName} />
           <div className="row between wrap small muted">
             <span>
-              Connected to {bankName}. <BankSync />
+              Connected to <BankMark name={bankName} height={14} />. <BankSync />
             </span>
             <Link href="/bills/bank" className="link small">
               Bank connection

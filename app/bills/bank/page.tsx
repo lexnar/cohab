@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { disconnectBank, restoreFromBank } from "../../bank-actions";
 import { BankSync, ConnectBank } from "@/components/bank";
+import { BankMark } from "@/components/bank-brand";
 import { Submit } from "@/components/client";
 import { FoundRow } from "@/components/found";
 import { Back, Shell } from "@/components/shell";
@@ -36,7 +37,7 @@ export default async function BankPage() {
         <p className="card">The Plaid keys aren&rsquo;t in Vercel yet.</p>
       ) : links.length === 0 ? (
         <section className="card stack">
-          <h2>Connect Crew</h2>
+          <BankMark name="Crew" height={26} />
           <p className="muted">You&rsquo;ll sign in through Plaid&rsquo;s own window; CoHab never sees your bank password. CoHab reads transactions only. It can&rsquo;t move money.</p>
           <ConnectBank />
         </section>
@@ -72,7 +73,9 @@ export default async function BankPage() {
           <div className="stack">
             {links.map((l) => (
               <section key={l.id} className="card stack">
-                <h2>{l.institution || "Bank"}</h2>
+                <h2>
+                  <BankMark name={l.institution || "Bank"} height={24} />
+                </h2>
                 <p className="small muted">Last checked {ago(l.last_sync)}</p>
                 {l.status === "relogin" && <p className="banner warm">The bank wants you to sign in again. Use &ldquo;Connect Crew&rdquo; below; it picks up where it left off.</p>}
                 <BankSync auto={false} />
@@ -90,7 +93,9 @@ export default async function BankPage() {
               </section>
             ))}
             <section className="card stack">
-              <h2>Tied to {name}</h2>
+              <h2 className="row" style={{ gap: 8 }}>
+                Tied to <BankMark name={name} height={18} />
+              </h2>
               {tied.length ? (
                 tied.map((b) => (
                   <div key={b.id} className="billrow">
