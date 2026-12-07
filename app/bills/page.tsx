@@ -113,14 +113,14 @@ export default async function BillsPage() {
 
             <section className="card stack">
               <h2>Next two weeks</h2>
-              {soon.length ? soon.map((b) => <BillRow key={b.id} b={b} back="/bills" members={members} meId={user.id} />) : <p className="muted">Nothing due. Nice and quiet.</p>}
+              {soon.length ? soon.map((b) => <BillRow key={b.id} b={b} back="/bills" members={members} meId={user.id} payments={payments} />) : <p className="muted">Nothing due. Nice and quiet.</p>}
             </section>
 
             {later.length > 0 && (
               <section className="card stack">
                 <h2>After that</h2>
                 {later.map((b) => (
-                  <BillRow key={b.id} b={b} back="/bills" members={members} meId={user.id} />
+                  <BillRow key={b.id} b={b} back="/bills" members={members} meId={user.id} payments={payments} />
                 ))}
               </section>
             )}

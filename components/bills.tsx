@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { payBill } from "@/app/actions";
-import { CADENCES, dueLabel, money, owedDates, shortDate, type Bill } from "@/lib/bills";
+import { CADENCES, dueLabel, monthGrid, money, owedDates, shortDate, type Bill, type Payment } from "@/lib/bills";
 import type { Profile } from "@/lib/home";
 import { Submit } from "./client";
 
 // One bill in a list: name, when, how much, where from, and a Paid button.
-export function BillRow({ b, back, members, meId }: { b: Bill; back: string; members: Profile[]; meId: string }) {
+export function BillRow({ b, back, members, meId, payments }: { b: Bill; back: string; members: Profile[]; meId: string; payments?: Payment[] }) {
   const who = b.payer ? (b.payer === meId ? "You" : members.find((m) => m.id === b.payer)?.display_name || "Someone") : null;
   const owed = owedDates(b).length;
   return (
@@ -32,6 +32,11 @@ export function BillRow({ b, back, members, meId }: { b: Bill; back: string; mem
           </Submit>
         </form>
       ) : null}
+      {owed > 0 && payments && (
+        <Link href={`/bill/${b.id}`} className="inline-months" aria-label={`${b.name}, month by month`}>
+          <MonthTracker cells={monthGrid(b, payments).filter((c) => c.state !== "untracked")} compact />
+        </Link>
+      )}
     </div>
   );
 }
@@ -237,17 +242,17 @@ const MARK: Record<string, string> = { paid: "✓", scheduled: "◷", owed: "✗
 const WORD: Record<string, string> = { paid: "Paid", scheduled: "Scheduled", owed: "Owed", upcoming: "Coming up", untracked: "Not tracked" };
 
 // Month by month: ✓ paid, ◷ scheduled, ✗ still owed. Words too, never color alone.
-export function MonthTracker({ cells }: { cells: { key: string; label: string; due: string; state: string; payment?: { paid_on: string } }[] }) {
+export function MonthTracker({ cells, compact = false }: { cells: { key: string; label: string; due: string; state: string; payment?: { paid_on: string } }[]; compact?: boolean }) {
   if (!cells.length) return null;
   return (
-    <div className="months" role="list">
+    <div className={`months${compact ? " compact" : ""}`} role="list">
       {cells.map((c) => (
         <div key={c.key} className={`month ${c.state}`} role="listitem" aria-label={`${c.label}: ${WORD[c.state]}`}>
           <span className="m">{c.label}</span>
           <span className="mark" aria-hidden>
             {MARK[c.state]}
           </span>
-          <span className="w">{c.state === "scheduled" && c.payment ? shortDate(c.payment.paid_on) : WORD[c.state]}</span>
+          {!compact && <span className="w">{c.state === "scheduled" && c.payment ? shortDate(c.payment.paid_on) : WORD[c.state]}</span>}
         </div>
       ))}
     </div>

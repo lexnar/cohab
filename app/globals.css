@@ -338,3 +338,8 @@ button[aria-busy="true"] { opacity: 0.7; }
 .month.owed { background: var(--warm); border-color: var(--warm-line); }
 .month.owed .mark, .month.owed .w { color: var(--warm-ink); }
 .month.upcoming .mark, .month.untracked .mark { color: var(--muted); }
+.inline-months { grid-column: 1 / -1; display: block; text-decoration: none; color: inherit; margin-top: 2px; }
+.months.compact { grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 6px; }
+.months.compact .month { padding: 5px 2px; border-radius: 10px; flex-direction: row; justify-content: center; gap: 5px; }
+.months.compact .m { font-size: 0.78em; }
+.months.compact .mark { font-size: 1em; }
