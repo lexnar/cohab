@@ -343,3 +343,6 @@ button[aria-busy="true"] { opacity: 0.7; }
 .months.compact .month { padding: 5px 2px; border-radius: 10px; flex-direction: row; justify-content: center; gap: 5px; }
 .months.compact .m { font-size: 0.78em; }
 .months.compact .mark { font-size: 1em; }
+.txn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+.amt.in, .num.in { color: var(--ok); }
+.txn .bname { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

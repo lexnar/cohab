@@ -18,7 +18,7 @@ export const metadata = { title: "Bills · CoHab" };
 export default async function BillsPage() {
   const { user, home, members } = await loadMe();
   if (!user || !home) redirect("/");
-  const [{ bills, payments }, bank] = await Promise.all([loadBills(home.id), plaidConfigured ? loadBank(user.id) : null]);
+  const [{ bills, payments }, bank] = await Promise.all([loadBills(home.id), plaidConfigured ? loadBank(home.id) : null]);
   const bankName = bank?.links[0]?.institution || "Crew";
   const today = todayKey();
   const { first, last, name: month } = monthBounds(today);
@@ -62,7 +62,7 @@ export default async function BillsPage() {
       {bank && bank.links.length === 0 && (
         <section className="card stack">
           <BankMark name="Crew" height={26} />
-          <p className="muted">CoHab finds the charges that repeat and offers them as bills, then marks them paid when they come through. Only you see what it finds. It can&rsquo;t move money.</p>
+          <p className="muted">CoHab finds the charges that repeat and offers them as bills, marks them paid when they come through, and keeps your transactions in one place. It can&rsquo;t move money.</p>
           <ConnectBank />
         </section>
       )}
@@ -71,11 +71,16 @@ export default async function BillsPage() {
           <FoundCard found={bank.waiting} bills={bills} institution={bankName} />
           <div className="row between wrap small muted">
             <span>
-              Connected to <BankMark name={bankName} height={14} />. <BankSync />
+              Connected to <BankMark name={bankName} height={14} />. <BankSync auto={false} />
             </span>
-            <Link href="/bills/bank" className="link small">
-              Bank connection
-            </Link>
+            <span className="row" style={{ gap: 14 }}>
+              <Link href="/bills/transactions" className="link small">
+                Transactions
+              </Link>
+              <Link href="/bills/bank" className="link small">
+                Bank connection
+              </Link>
+            </span>
           </div>
         </>
       )}

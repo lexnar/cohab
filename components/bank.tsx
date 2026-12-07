@@ -113,3 +113,24 @@ export function BankSync({ auto = true }: { auto?: boolean }) {
     </span>
   );
 }
+
+// Quietly keeps the bank current whenever either of you opens CoHab: asks at most every
+// 30 minutes from this device; the server only goes to the bank once an hour.
+export function BankAutoSync() {
+  const router = useRouter();
+  useEffect(() => {
+    const k = "cohab-bank-sync";
+    let last = 0;
+    try {
+      last = Number(localStorage.getItem(k)) || 0;
+    } catch {}
+    if (Date.now() - last < 30 * 60 * 1000) return;
+    try {
+      localStorage.setItem(k, String(Date.now()));
+    } catch {}
+    syncBanks(false)
+      .then((r) => r.changed && router.refresh())
+      .catch(() => {});
+  }, [router]);
+  return null;
+}

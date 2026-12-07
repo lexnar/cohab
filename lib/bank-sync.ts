@@ -132,7 +132,11 @@ export async function syncLink(db: Db, link: Link) {
 
   if (added.length) {
     const rows = added.map((t) => ({ id: t.transaction_id, link_id: link.id, user_id: link.user_id, date: t.date, amount: t.amount, name: t.name ?? "", merchant: t.merchant_name ?? "", pending: t.pending }));
-    for (let i = 0; i < rows.length; i += 500) await db.from("bank_txns").upsert(rows.slice(i, i + 500));
+    const full = rows.map((r, i) => ({ ...r, home_id: link.home_id, category: added[i].personal_finance_category?.primary ?? "" }));
+    for (let i = 0; i < rows.length; i += 500) {
+      const { error } = await db.from("bank_txns").upsert(full.slice(i, i + 500));
+      if (error) await db.from("bank_txns").upsert(rows.slice(i, i + 500)); // before 0011 ran
+    }
   }
   if (removed.length) await db.from("bank_txns").delete().in("id", removed);
   const since = new Date(Date.now() - 400 * 86400000).toISOString().slice(0, 10);

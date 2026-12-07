@@ -53,15 +53,15 @@ export async function finishBankLink(publicToken: string, institution: string): 
   }
 }
 
-// Called quietly when the Bills tab opens; only does anything every few hours (or when asked).
+// Called quietly when either of you opens the app; only does anything once an hour (or when asked).
 export async function syncBanks(force = false): Promise<{ changed: boolean; waiting?: boolean; error?: string }> {
   if (!plaidConfigured) return { changed: false };
-  const { db, userId } = await who();
-  const { data: links } = await db.from("bank_links").select("id, home_id, user_id, token_enc, cursor, last_sync").eq("user_id", userId);
+  const { db, homeId } = await who();
+  const { data: links } = await db.from("bank_links").select("id, home_id, user_id, token_enc, cursor, last_sync").eq("home_id", homeId);
   let changed = false;
   let waiting = false;
   for (const l of (links ?? []) as Link[]) {
-    if (!force && l.last_sync && Date.now() - new Date(l.last_sync).getTime() < 4 * 3600 * 1000) continue;
+    if (!force && l.last_sync && Date.now() - new Date(l.last_sync).getTime() < 3600 * 1000) continue;
     try {
       const r = await syncLink(db, l);
       changed = true;

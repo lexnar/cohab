@@ -24,7 +24,7 @@ const ago = (iso: string | null) => {
 export default async function BankPage() {
   const { user, home } = await loadMe();
   if (!user || !home) redirect("/");
-  const [{ links, waiting, dismissed }, { bills }] = await Promise.all([loadBank(user.id), loadBills(home.id)]);
+  const [{ links, waiting, dismissed }, { bills }] = await Promise.all([loadBank(home.id), loadBills(home.id)]);
   const tied = bills.filter((b) => !b.archived && b.match_key);
   const name = links[0]?.institution || "your bank";
 
@@ -32,7 +32,7 @@ export default async function BankPage() {
     <Shell active="bills" wide>
       <Back href="/bills" label="Bills" />
       <h1>Bank connection</h1>
-      <p className="muted">Only you see this page. Jenn sees the bills you add, never your transactions.</p>
+      <p className="muted">Shared with everyone in the home.</p>
       {!plaidConfigured ? (
         <p className="card">The Plaid keys aren&rsquo;t in Vercel yet.</p>
       ) : links.length === 0 ? (

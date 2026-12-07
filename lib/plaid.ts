@@ -42,7 +42,7 @@ export function unseal(sealed: string) {
 }
 
 // Plaid's shapes, only the fields used here.
-export type PlaidTxn = { transaction_id: string; account_id: string; date: string; amount: number; name: string; merchant_name?: string | null; pending: boolean };
+export type PlaidTxn = { transaction_id: string; account_id: string; date: string; amount: number; name: string; merchant_name?: string | null; pending: boolean; personal_finance_category?: { primary?: string; detailed?: string } | null };
 export type SyncResponse = { added: PlaidTxn[]; modified: PlaidTxn[]; removed: { transaction_id: string }[]; next_cursor: string; has_more: boolean; transactions_update_status?: string };
 export type Stream = {
   stream_id: string;

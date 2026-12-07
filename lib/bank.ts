@@ -8,12 +8,12 @@ export type Found = { id: string; name: string; norm: string; amount: number | n
 
 const STALE: Record<string, number> = { weekly: 21, biweekly: 35, monthly: 70, every2months: 130, quarterly: 200, twiceyearly: 380, yearly: 740, once: 0 };
 
-// Only ever the signed-in person's own connection and findings (the database enforces it).
-export const loadBank = cache(async (userId: string) => {
+// The home's bank connection and what it found (shared: finances are merged).
+export const loadBank = cache(async (homeId: string) => {
   const db = await createClient();
   const [{ data: links }, { data: found }] = await Promise.all([
-    db.from("bank_links").select("id, institution, last_sync, status, created_at").eq("user_id", userId).order("created_at"),
-    db.from("bank_suggestions").select("id, name, norm, amount, varies, cadence, next_due, last_date, seen, status").eq("user_id", userId).order("amount", { ascending: false }),
+    db.from("bank_links").select("id, institution, last_sync, status, created_at").eq("home_id", homeId).order("created_at"),
+    db.from("bank_suggestions").select("id, name, norm, amount, varies, cadence, next_due, last_date, seen, status").eq("home_id", homeId).order("amount", { ascending: false }),
   ]);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   const fresh = (f: Found) => !f.last_date || (new Date(today).getTime() - new Date(f.last_date).getTime()) / 86400000 <= (STALE[f.cadence] ?? 70);

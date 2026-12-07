@@ -58,7 +58,6 @@ export function FoundCard({ found, bills, institution, show = 4 }: { found: Foun
         <h2 className="row" style={{ gap: 8 }}>
           Found in <BankMark name={institution} height={18} />
         </h2>
-        <span className="small muted">Only you see this</span>
       </div>
       <p className="small muted">Charges that repeat. Add the ones that are bills; they&rsquo;ll mark themselves paid when the charge comes through.</p>
       {found.slice(0, show).map((f) => (

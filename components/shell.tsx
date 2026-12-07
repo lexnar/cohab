@@ -2,6 +2,8 @@ import Link from "next/link";
 import { loadMe, loadNotesFor } from "@/lib/home";
 import { InstallPrompt, RefreshOnFocus, TweakButton } from "./client";
 import { ServiceWorker } from "./push";
+import { BankAutoSync } from "./bank";
+import { plaidConfigured } from "@/lib/plaid";
 import { BillIcon, HomeIcon, HouseIcon, NotesIcon, PawIcon, TuneIcon } from "./icons";
 
 type Tab = "home" | "house" | "pets" | "bills" | "notes" | "tune" | null;
@@ -37,6 +39,7 @@ export async function Shell({ active, wide, children }: { active: Tab; wide?: bo
       {home && <TweakButton />}
       <RefreshOnFocus />
       <ServiceWorker />
+      {plaidConfigured && <BankAutoSync />}
       {home && <InstallPrompt />}
     </div>
   );
