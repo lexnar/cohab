@@ -241,7 +241,7 @@ export function FloorEditor({ initial, back, targets, origin }: { initial: Layou
             </pattern>
           </defs>
           <rect x={0} y={0} width={floor.width} height={floor.height} fill="url(#grid)" stroke="var(--line)" strokeDasharray="4 4" />
-          {rooms.map((r) => {
+          {[...rooms].sort((a, b) => b.w * b.h - a.w * a.h).map((r) => {
             const on = sel?.type === "room" && sel.key === r.key;
             return (
               <g key={r.key}>

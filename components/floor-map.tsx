@@ -11,7 +11,8 @@ export function FloorMap({ floor, rooms, heat, selected, counts, markers, highli
   const pct = (v: number, of: number) => `${(v / of) * 100}%`;
   return (
     <div className="map" style={{ aspectRatio: `${floor.width} / ${floor.height}` }}>
-      {rooms.map((r) => {
+      {/* Bigger spaces first, so a yard drawn around the house never covers it. */}
+      {[...rooms].sort((a, b) => b.w * b.h - a.w * a.h).map((r) => {
         const style = { left: pct(r.x, floor.width), top: pct(r.y, floor.height), width: pct(r.w, floor.width), height: pct(r.h, floor.height) };
         if (r.kind !== "room") {
           // Spaces too narrow for a readable name (a counter, a staircase) show it on hover instead.
