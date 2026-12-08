@@ -14,9 +14,11 @@ export function FloorMap({ floor, rooms, heat, selected, counts, markers, highli
       {rooms.map((r) => {
         const style = { left: pct(r.x, floor.width), top: pct(r.y, floor.height), width: pct(r.w, floor.width), height: pct(r.h, floor.height) };
         if (r.kind !== "room") {
+          // Spaces too narrow for a readable name (a counter, a staircase) show it on hover instead.
+          const narrow = r.w / floor.width < 0.09 || r.h / floor.height < 0.09;
           return (
-            <div key={r.id} className={`rm ${r.kind === "roof" ? "roof" : "quiet"}`} style={{ ...style, justifyContent: "flex-end", alignItems: "center" }}>
-              <span className="ht muted">{r.name}</span>
+            <div key={r.id} className={`rm ${r.kind === "roof" ? "roof" : "quiet"}`} title={r.name || undefined} aria-label={r.name || undefined} style={{ ...style, justifyContent: "flex-end", alignItems: "center" }}>
+              {!narrow && <span className="ht muted">{r.name}</span>}
             </div>
           );
         }
