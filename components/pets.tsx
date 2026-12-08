@@ -118,8 +118,13 @@ export function GrowthChart({ pet, measures, metric }: { pet: Pet; measures: Mea
   const W = 340, H = 200, L = 34, B = 24, T = 8, R = 8;
   const X = (d: string) => L + ((t(d) - x0) / Math.max(1, x1 - x0)) * (W - L - R);
   const Y = (v: number) => T + (1 - v / y1) * (H - T - B);
-  const sex = pet.extra?.sex ?? {};
-  const color = (dog: string) => (dog === pet.name ? "var(--ink)" : sex[dog] === "F" ? "#d98a3d" : "#2e7fd6");
+  // Each dog keeps its own color, the same one it had in Tankside (slot 1-9; 9 is the ink color).
+  const slots = (pet.extra?.colors ?? {}) as Record<string, number>;
+  const litter = [pet.name, ...((pet.extra?.siblings as string[] | undefined) ?? [])];
+  const used = new Set(Object.values(slots));
+  const spare = [1, 2, 3, 4, 5, 6, 7, 8].filter((n) => !used.has(n));
+  const slotOf = (dog: string) => slots[dog] ?? (dog === pet.name ? 9 : spare[(litter.indexOf(dog) + 8) % Math.max(1, spare.length)] ?? 8);
+  const color = (dog: string) => `var(--dog${slotOf(dog)})`;
   const ticks = Array.from({ length: y1 / 5 + 1 }, (_, i) => i * 5).filter((v, i, a) => a.length <= 8 || i % 2 === 0);
   const months: string[] = [];
   for (let m = new Date(x0); m.getTime() <= x1; m = new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth() + 1, 1))) months.push(new Date(Date.UTC(m.getUTCFullYear(), m.getUTCMonth(), 1)).toISOString().slice(0, 10));
