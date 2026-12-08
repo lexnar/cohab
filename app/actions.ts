@@ -364,7 +364,9 @@ type LayoutIn = {
   floor: { id: string; name: string; width: number; height: number };
   rooms: { id?: string; number: number | null; name: string; kind: string; x: number; y: number; w: number; h: number }[];
   markers: { id?: string; kind: string; label: string; notes: string; target: string; x: number; y: number }[];
+  items?: { id?: string; kind: string; label: string; x: number; y: number; w: number; h: number; link: string; notes: string }[];
 };
+const ITEM_KINDS = ["furniture", "appliance", "litter", "tank", "bed", "storage", "plant", "other"];
 const n = (v: unknown, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
 const KINDS = ["room", "stairs", "entry", "roof"];
 // Saves a whole floor at once: rooms and markers that were added, moved, renamed or removed.
@@ -379,8 +381,8 @@ export async function saveFloorLayout(_prev: LayoutState, formData: FormData): P
   const floorId = L.floor?.id;
   const { data: floor } = await supabase.from("floors").select("id").eq("id", floorId).eq("home_id", home.id).maybeSingle();
   if (!floor) return { error: "That floor isn't in your home." };
-  const W = n(L.floor.width, 100, 1000);
-  const H = n(L.floor.height, 100, 1000);
+  const W = n(L.floor.width, 100, 3000);
+  const H = n(L.floor.height, 100, 3000);
   await supabase.from("floors").update({ name: String(L.floor.name || "Floor").slice(0, 40), width: W, height: H }).eq("id", floorId);
 
   const [{ data: oldRooms }, { data: oldMarkers }] = await Promise.all([
@@ -421,6 +423,32 @@ export async function saveFloorLayout(_prev: LayoutState, formData: FormData): P
   for (const m of L.markers.filter((m) => m.id && keepMarkers.has(m.id))) await supabase.from("markers").update(marker(m)).eq("id", m.id!).eq("floor_id", floorId);
   const newMarkers = L.markers.filter((m) => !m.id).map(marker);
   if (newMarkers.length) await supabase.from("markers").insert(newMarkers);
+
+  // Furniture: same idea. (Skipped quietly until 0012 has been run.)
+  const items = L.items ?? [];
+  const { data: oldItems, error: itemsMissing } = await supabase.from("furniture").select("id").eq("floor_id", floorId);
+  if (!itemsMissing) {
+    const item = (f: NonNullable<LayoutIn["items"]>[number]) => ({
+      home_id: home.id,
+      floor_id: floorId,
+      kind: ITEM_KINDS.includes(f.kind) ? f.kind : "other",
+      label: String(f.label ?? "").slice(0, 60),
+      x: n(f.x, -500, W + 500),
+      y: n(f.y, -500, H + 500),
+      w: n(f.w, 2, 3000),
+      h: n(f.h, 2, 3000),
+      link: /^\/[^\s]*$/.test(String(f.link ?? "")) ? String(f.link).slice(0, 200) : "",
+      notes: String(f.notes ?? "").slice(0, 500),
+    });
+    const keepItems = new Set(items.filter((f) => f.id).map((f) => f.id));
+    const goneItems = (oldItems ?? []).filter((f) => !keepItems.has(f.id)).map((f) => f.id);
+    if (goneItems.length) await supabase.from("furniture").delete().in("id", goneItems);
+    for (const f of items.filter((f) => f.id && keepItems.has(f.id))) await supabase.from("furniture").update(item(f)).eq("id", f.id!).eq("floor_id", floorId);
+    const newItems = items.filter((f) => !f.id).map(item);
+    if (newItems.length) await supabase.from("furniture").insert(newItems);
+  } else if (items.some((f) => !f.id)) {
+    return { error: "Rooms and markers saved. Furniture needs one more database step first (0012_furniture.sql)." };
+  }
 
   refresh();
   const back = String(formData.get("back") ?? "");

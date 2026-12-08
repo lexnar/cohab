@@ -7,6 +7,7 @@ import { FloorMap, HeatLegend } from "@/components/floor-map";
 import { Shell } from "@/components/shell";
 import { loadHouse, loadMe, roomLabel } from "@/lib/home";
 import { INTERVALS } from "@/lib/template";
+import type { ItemRow } from "@/lib/furniture";
 import type { MarkerRow } from "@/lib/markers";
 import { createClient } from "@/lib/supabase/server";
 
@@ -20,7 +21,14 @@ export default async function HousePage({ searchParams }: { searchParams: Promis
   const floor = house.floors.find((f) => f.id === floorId) ?? house.floors[0];
   const rooms = floor ? house.rooms.filter((r) => r.floor_id === floor.id) : [];
   const showThings = things !== "off";
-  const { data: markerRows } = floor && showThings ? await (await createClient()).from("markers").select("id, floor_id, kind, label, notes, target, x, y").eq("floor_id", floor.id) : { data: [] };
+  const db = await createClient();
+  const [{ data: markerRows }, { data: itemRows }] =
+    floor && showThings
+      ? await Promise.all([
+          db.from("markers").select("id, floor_id, kind, label, notes, target, x, y").eq("floor_id", floor.id),
+          db.from("furniture").select("id, floor_id, kind, label, x, y, w, h, link, notes").eq("floor_id", floor.id),
+        ])
+      : [{ data: [] }, { data: [] }];
   const showHeat = me?.show_heat ?? true;
 
   // The one room where help matters most, anywhere in the house.
@@ -63,9 +71,9 @@ export default async function HousePage({ searchParams }: { searchParams: Promis
             </Link>
           )}
           {saved && <p className="banner ok">Floor plan saved.</p>}
-          {floor ? <FloorMap floor={floor} rooms={rooms} heat={showHeat ? house.heat : null} counts={counts} markers={(markerRows ?? []) as MarkerRow[]} /> : <p className="muted">No floors yet.</p>}
+          {floor ? <FloorMap floor={floor} rooms={rooms} heat={showHeat ? house.heat : null} counts={counts} markers={(markerRows ?? []) as MarkerRow[]} items={(itemRows ?? []) as ItemRow[]} /> : <p className="muted">No floors yet.</p>}
           <Link href={`/house?floor=${floor?.id ?? ""}${showThings ? "&things=off" : ""}`} className="link small" style={{ alignSelf: "flex-start" }}>
-            {showThings ? "Hide marked things" : "Show marked things"}
+            {showThings ? "Hide furniture and marked things" : "Show furniture and marked things"}
           </Link>
           {showHeat && (
             <>

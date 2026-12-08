@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { roomLabel, type Floor, type Room } from "@/lib/home";
+import { itemFill, itemStroke, type ItemRow } from "@/lib/furniture";
 import { kindOf, markerColor, type MarkerRow } from "@/lib/markers";
 import type { Heat } from "@/lib/value";
 
@@ -7,7 +8,7 @@ const HEAT_WORD: Record<Heat, string> = { calm: "Calm", little: "A little", most
 
 // The floor plan, drawn to fit its box. Rooms are links; stairs, entry and roof are just
 // drawn. With heat on, rooms are tinted and labeled in words too, never by color alone.
-export function FloorMap({ floor, rooms, heat, selected, counts, markers, highlight }: { floor: Floor; rooms: Room[]; heat?: Record<string, Heat> | null; selected?: string; counts?: Record<string, number>; markers?: MarkerRow[]; highlight?: string }) {
+export function FloorMap({ floor, rooms, heat, selected, counts, markers, highlight, items }: { floor: Floor; rooms: Room[]; heat?: Record<string, Heat> | null; selected?: string; counts?: Record<string, number>; markers?: MarkerRow[]; highlight?: string; items?: ItemRow[] }) {
   const pct = (v: number, of: number) => `${(v / of) * 100}%`;
   return (
     <div className="map" style={{ aspectRatio: `${floor.width} / ${floor.height}` }}>
@@ -40,6 +41,20 @@ export function FloorMap({ floor, rooms, heat, selected, counts, markers, highli
             {heat ? <span className="ht">{HEAT_WORD[h]}</span> : n > 0 ? <span className="ht">{n} waiting</span> : null}
             {!r.name && <span className="ht muted">Tap to name</span>}
           </Link>
+        );
+      })}
+      {/* Furniture and things with a real size: soft shapes; tappable when they open something. */}
+      {items?.map((f) => {
+        const style = { left: pct(f.x, floor.width), top: pct(f.y, floor.height), width: pct(f.w, floor.width), height: pct(f.h, floor.height), background: itemFill(f.kind), borderColor: itemStroke(f.kind) };
+        const label = f.w / floor.width > 0.07 && f.h / floor.height > 0.025 ? <span>{f.label}</span> : null;
+        return f.link ? (
+          <Link key={f.id} href={f.link} className="item linked" style={style} title={f.label} aria-label={f.label}>
+            {label}
+          </Link>
+        ) : (
+          <div key={f.id} className="item" style={style} title={f.label || undefined}>
+            {label}
+          </div>
         );
       })}
       {markers?.map((m) => {
