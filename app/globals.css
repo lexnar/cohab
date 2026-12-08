@@ -349,3 +349,8 @@ button[aria-busy="true"] { opacity: 0.7; }
 .txn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
 .amt.in, .num.in { color: var(--ok); }
 .txn .bname { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+/* Stairs drawn as treads, running the long way of the staircase */
+.rm.stairs { background-color: var(--soft); }
+.rm.stairs.down { background-image: repeating-linear-gradient(to bottom, transparent 0 7px, color-mix(in srgb, var(--ink) 45%, transparent) 7px 9px); }
+.rm.stairs.across { background-image: repeating-linear-gradient(to right, transparent 0 7px, color-mix(in srgb, var(--ink) 45%, transparent) 7px 9px); }
