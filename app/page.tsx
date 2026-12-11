@@ -1,3 +1,4 @@
+import { DisplayPair } from "@/components/pair";
 import Link from "next/link";
 import { createHome } from "./actions";
 import { ChoreCard, FewThenFold, MustDosCovered } from "@/components/chores";
@@ -174,6 +175,7 @@ function Welcome({ google, who }: { google: boolean; who?: string }) {
         <p className="muted">Your home, shared. Without it feeling like another chore.</p>
       </div>
       {who && <p className="banner ok">Switching to {who.slice(0, 40)}: sign in once and this screen will remember you.</p>}
+      <DisplayPair />
       <SignInForm google={google} />
     </main>
   );

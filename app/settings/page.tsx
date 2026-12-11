@@ -1,3 +1,4 @@
+import { ApproveDisplay } from "@/components/pair";
 import Link from "next/link";
 import { headers } from "next/headers";
 import QRCode from "qrcode";
@@ -193,6 +194,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
       <section className="card stack">
         <h2>This device</h2>
+        <details>
+          <summary className="link">Sign in a display</summary>
+          <div style={{ marginTop: 10 }}>
+            <ApproveDisplay />
+          </div>
+        </details>
         <SharedDisplaySetting me={{ id: me.id, display_name: me.display_name, color: me.color }} members={members.map((m) => ({ id: m.id, display_name: m.display_name, color: m.color }))} />
       </section>
 
