@@ -71,3 +71,9 @@ select p.home_id, p.id, 'sign', 'Outside', 'asl', 'OUTSIDE',
        'ASL OUTSIDE: open hand starts inside the other hand''s loose C, then pulls up and out, closing the fingers to the thumb as it leaves.',
        '', 5
 from public.pets p where p.slug = 'prophet';
+
+insert into public.signs (home_id, pet_id, kind, meaning, origin, asl_word, how, ref_url, position)
+select p.home_id, p.id, 'sign', 'See you later', 'asl', 'SEE-YOU-LATER',
+       'ASL SEE YOU LATER: V hand from beside your eyes moving out toward him (see), then an L hand, thumb on the other palm, tipping forward (later). Edit this if yours is shortened.',
+       '', 6
+from public.pets p where p.slug = 'prophet';
