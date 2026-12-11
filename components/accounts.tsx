@@ -86,6 +86,20 @@ export function SharedDisplaySync({ me }: { me: Person }) {
     });
     return () => data.subscription.unsubscribe();
   }, [me]);
+
+  // On a wall display, the first touch hides the browser's toolbar (browsers only allow
+  // full screen from a tap). It stays across pages; after a reload the next tap does it again.
+  useEffect(() => {
+    if (!isShared()) return;
+    const go = () => {
+      const el = document.documentElement;
+      if (!document.fullscreenElement && el.requestFullscreen) {
+        el.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+      }
+    };
+    document.addEventListener("pointerup", go, true);
+    return () => document.removeEventListener("pointerup", go, true);
+  }, []);
   return null;
 }
 
