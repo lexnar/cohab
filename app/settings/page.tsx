@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { redirect } from "next/navigation";
 import { renameHome, saveNotifyPrefs, saveSettings } from "../actions";
 import { CopyButton, Submit } from "@/components/client";
+import { SharedDisplaySetting } from "@/components/accounts";
 import { PushDevice } from "@/components/push";
 import { MODES, THEMES, themeOf } from "@/lib/themes";
 import { Shell } from "@/components/shell";
@@ -189,6 +190,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <h2>Tweaks</h2>
         <p className="muted small">Everything you&apos;ve both suggested with the &ldquo;Suggest a tweak&rdquo; button</p>
       </Link>
+
+      <section className="card stack">
+        <h2>This device</h2>
+        <SharedDisplaySetting me={{ id: me.id, display_name: me.display_name, color: me.color }} members={members.map((m) => ({ id: m.id, display_name: m.display_name, color: m.color }))} />
+      </section>
 
       <form action="/auth/signout" method="post">
         <Submit className="link">

@@ -4,6 +4,8 @@ import { InstallPrompt, RefreshOnFocus, TweakButton } from "./client";
 import { ServiceWorker } from "./push";
 import { BankAutoSync } from "./bank";
 import { plaidConfigured } from "@/lib/plaid";
+import { personColor } from "@/lib/themes";
+import { AccountSwitcher, SharedDisplaySync } from "./accounts";
 import { BillIcon, HomeIcon, HouseIcon, NotesIcon, PawIcon, TuneIcon } from "./icons";
 
 type Tab = "home" | "house" | "pets" | "bills" | "notes" | "tune" | null;
@@ -11,7 +13,8 @@ type Tab = "home" | "house" | "pets" | "bills" | "notes" | "tune" | null;
 // The frame around every signed-in screen: nav (bottom on phones, a rail on tablets and
 // laptops), the tweak button, and refreshing when you come back to the app.
 export async function Shell({ active, wide, children }: { active: Tab; wide?: boolean; children: React.ReactNode }) {
-  const { home, user } = await loadMe();
+  const { home, user, me, members } = await loadMe();
+  const person = (p: { id: string; display_name: string; color: string }) => ({ id: p.id, display_name: p.display_name, color: p.color });
   const notes = home && user ? await loadNotesFor(home.id, user.id) : null;
   const notesDot = Boolean(notes && notes.ready.length);
   const item = (tab: Tab, href: string, label: string, icon: React.ReactNode, dot = false) => (
@@ -34,10 +37,12 @@ export async function Shell({ active, wide, children }: { active: Tab; wide?: bo
         {item("bills", "/bills", "Bills", <BillIcon size={26} />)}
         {item("notes", "/notes", "Notes", <NotesIcon size={26} />, notesDot)}
         {item("tune", "/tune", "Tune", <TuneIcon size={26} />)}
+        {me && home && <AccountSwitcher me={person(me)} members={members.map(person)} colorOf={Object.fromEntries(members.map((m) => [m.id, personColor(m.color)]))} />}
       </nav>
       <main className={`main${wide ? " wide" : ""}`}>{children}</main>
       {home && <TweakButton />}
       <RefreshOnFocus />
+      {me && <SharedDisplaySync me={person(me)} />}
       <ServiceWorker />
       {plaidConfigured && <BankAutoSync />}
       {home && <InstallPrompt />}

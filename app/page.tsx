@@ -15,10 +15,10 @@ import { greeting } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<{ setup?: string }> }) {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ setup?: string; who?: string }> }) {
   if (!supabaseConfigured) return <NotSetUp />;
   const { user, me, home, members } = await loadMe();
-  if (!user) return <Welcome google />;
+  if (!user) return <Welcome google who={(await searchParams).who} />;
   if (!home) return <Onboarding problem={(await searchParams).setup} />;
 
   const [house, notes, { pets }, { bills }] = await Promise.all([loadHouse(home.id, user.id, members.length), loadNotesFor(home.id, user.id), loadPets(home.id), loadBills(home.id)]);
@@ -166,7 +166,7 @@ function NotSetUp() {
   );
 }
 
-function Welcome({ google }: { google: boolean }) {
+function Welcome({ google, who }: { google: boolean; who?: string }) {
   return (
     <main className="main">
       <div className="stack" style={{ gap: 6, marginTop: 8, alignItems: "center", textAlign: "center" }}>
@@ -174,6 +174,7 @@ function Welcome({ google }: { google: boolean }) {
         <img src="/logo.png" alt="CoHab" width={240} height={240} style={{ width: 240, height: 240, borderRadius: 32 }} />
         <p className="muted">Your home, shared. Without it feeling like another chore.</p>
       </div>
+      {who && <p className="banner ok">Switching to {who.slice(0, 40)}: sign in once and this screen will remember you.</p>}
       <SignInForm google={google} />
     </main>
   );
