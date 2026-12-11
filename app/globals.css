@@ -361,10 +361,15 @@ button[aria-busy="true"] { opacity: 0.7; }
 .map a.item.linked { pointer-events: auto; text-decoration: none; }
 .map a.item.linked:hover, .map a.item.linked:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
-/* Who's using a shared display */
-.switcher { display: none; }
+/* Who's using a shared display: floating bottom-left above the tabs on narrow screens
+   (portrait), at the foot of the side rail on wide ones */
+.switcher { position: fixed; left: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 15; display: flex; gap: 8px; padding: 6px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,0.12); }
+.switcher .face { width: 46px; height: 46px; border-radius: 50%; border: 3px solid transparent; color: #fff; font-weight: 700; font-size: 18px; display: grid; place-items: center; cursor: pointer; font-family: inherit; padding: 0; }
+.switcher .face[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 3px var(--surface) inset; }
+.switcher .face span { display: none; }
 @media (min-width: 900px) {
-  .switcher { display: grid; gap: 10px; justify-items: center; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .switcher { position: static; display: grid; gap: 10px; justify-items: center; margin-top: 18px; padding: 14px 0 0; border-radius: 0; background: none; border: 0; border-top: 1px solid var(--line); box-shadow: none; }
+  .switcher .face span { display: block; }
   .switcher .face { width: 52px; height: 52px; border-radius: 50%; border: 3px solid transparent; color: #fff; font-weight: 700; font-size: 20px; display: grid; place-items: center; position: relative; cursor: pointer; font-family: inherit; }
   .switcher .face[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 3px var(--surface) inset; }
   .switcher .face span { position: absolute; top: 100%; margin-top: 2px; font-size: 11px; font-weight: 500; color: var(--muted); white-space: nowrap; }
