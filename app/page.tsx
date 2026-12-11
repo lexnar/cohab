@@ -24,7 +24,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const [house, notes, { pets }, { bills }] = await Promise.all([loadHouse(home.id, user.id, members.length), loadNotesFor(home.id, user.id), loadPets(home.id), loadBills(home.id)]);
   // Bills to handle by hand soon (not autopay), shared or mine.
   const billsSoon = bills.filter((b) => !b.archived && !b.autopay && b.next_due && (!b.payer || b.payer === user.id) && daysUntil(b.next_due) <= Math.max(b.remind_days, 3));
-  const show = me?.one_at_a_time ? 1 : 3;
+  const show = me?.one_at_a_time ? 1 : 4;
   const anyObligations = house.chores.some((c) => c.kind === "obligation");
   const firstName = me?.display_name || "there";
   const others = members.filter((m) => m.id !== user.id);
@@ -46,8 +46,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </Link>
       </div>
 
-      <div className="split three">
-        <section className="stack" aria-label="What's next">
+      <div className="dash">
+        <section className="stack dash-now" aria-label="Now">
           {notes.ready.length > 0 && (
             <Link href="/notes" className="banner warm">
               <MailIcon />
@@ -86,7 +86,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <Link href="/catchup" className="link small" style={{ alignSelf: "flex-start" }}>
             Did something earlier? Catch up
           </Link>
+        </section>
 
+        <section className="stack dash-next" aria-label="Up next">
           <span className="sec">Up next</span>
           {house.waiting.length ? (
             <FewThenFold
@@ -105,7 +107,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           )}
         </section>
 
-        <section className="stack" aria-label="Together">
+        <section className="stack dash-side" aria-label="Together">
           <div className="card">
             <div className="row between">
               <h2>Together this week</h2>
@@ -136,9 +138,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               </p>
             </div>
           )}
-        </section>
-
-        <section className="stack" aria-label="Shortcuts">
           <Link href="/house" className="card line" style={{ textDecoration: "none", color: "inherit" }}>
             <h2>House</h2>
             <p className="muted small">Chores by room, and where help matters most</p>

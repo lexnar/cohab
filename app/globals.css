@@ -375,3 +375,20 @@ button[aria-busy="true"] { opacity: 0.7; }
   .switcher .face span { position: absolute; top: 100%; margin-top: 2px; font-size: 11px; font-weight: 500; color: var(--muted); white-space: nowrap; }
   .switcher .face + .face { margin-top: 14px; }
 }
+
+/* Home dashboard: Now / Up next / Together + shortcuts. Stacks on phones, two columns on
+   mid-size screens (Up next runs down the right), three on wide ones (a wall display). */
+.dash { display: grid; gap: 20px; grid-template-areas: "now" "next" "side"; }
+.dash-now { grid-area: now; }
+.dash-next { grid-area: next; }
+.dash-side { grid-area: side; }
+@media (min-width: 760px) {
+  .dash { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "now next" "side next"; align-items: start; }
+}
+@media (min-width: 1100px) {
+  .dash { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 0.85fr); grid-template-areas: "now next side"; }
+}
+/* A wall-sized screen: use the width, a little bigger text for across-the-room reading. */
+@media (min-width: 1100px) {
+  .main.wide { max-width: 1600px; padding-left: 28px; padding-right: 28px; }
+}
