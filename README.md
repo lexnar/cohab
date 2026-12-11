@@ -38,7 +38,8 @@ Next.js 16 + Supabase + Vercel, same setup as Karaoke Passport.
 5. Run `supabase/migrations/0010_behind_deadlines.sql` (month-by-month tracker, scheduled payments, bill deadlines).
 6. Run `supabase/migrations/0012_furniture.sql` (furniture on the floor plan).
 7. Run `supabase/migrations/0013_display_pair.sql`, and add `SUPABASE_SECRET_KEY` (Supabase → Project Settings → API Keys → secret key) to Vercel, marked Sensitive. It lets a phone sign in a display (Settings → Sign in a display).
-7. Each person turns notifications on per device in Settings. iPhone/iPad: only from the home-screen app (iOS 16.4+).
+8. Run `supabase/migrations/0014_signs.sql` (the sign dictionary: Prophet's signs, ASL you're learning, photos and clips of each sign).
+9. Each person turns notifications on per device in Settings. iPhone/iPad: only from the home-screen app (iOS 16.4+).
 
 The scheduler calls `/api/remind` with a secret that lives only in the database (`cohab_private.settings`); the
 route hands it back to `push_due()`, which checks it, works out what's due, and remembers what it sent.

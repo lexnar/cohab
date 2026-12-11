@@ -6,6 +6,7 @@ import { GrowthChart, PetPhoto, PillDot, TaskRow, ageText } from "@/components/p
 import { Back, Shell } from "@/components/shell";
 import { loadHouse, loadMe, loadPets, nameOf } from "@/lib/home";
 import { dayKey, lastDoneLabel, todayKey } from "@/lib/time";
+import { loadSigns } from "@/lib/signs";
 
 export const metadata = { title: "Pet · CoHab" };
 
@@ -14,7 +15,8 @@ export default async function PetPage({ params, searchParams }: { params: Promis
   const { chart } = await searchParams;
   const { user, home, members } = await loadMe();
   if (!user || !home) redirect("/");
-  const [house, { pets, measures }] = await Promise.all([loadHouse(home.id, user.id, members.length), loadPets(home.id)]);
+  const [house, { pets, measures }, allSigns] = await Promise.all([loadHouse(home.id, user.id, members.length), loadPets(home.id), loadSigns(home.id)]);
+  const signs = allSigns.filter((s) => s.pet_id === id && s.kind === "sign");
   const pet = pets.find((p) => p.id === id);
   if (!pet) notFound();
   const tasks = house.chores.filter((c) => c.pet_id === id);
@@ -118,6 +120,29 @@ export default async function PetPage({ params, searchParams }: { params: Promis
             ))}
           </div>
         </details>
+      )}
+
+      {signs.length > 0 && (
+        <section className="card stack">
+          <div className="row between">
+            <h2>Signs</h2>
+            <span className="row" style={{ gap: 8 }}>
+              <Link href={`/signs/practice?who=${id}`} className="btn small outline">
+                Practice
+              </Link>
+              <Link href={`/signs?who=${id}`} className="btn small">
+                All {signs.length}
+              </Link>
+            </span>
+          </div>
+          <div className="chips">
+            {signs.slice(0, 8).map((s) => (
+              <Link key={s.id} href={`/sign/${s.id}`} className="chip">
+                {s.meaning}
+              </Link>
+            ))}
+          </div>
+        </section>
       )}
 
       {mine.length > 0 && (
