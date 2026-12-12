@@ -21,7 +21,10 @@ export async function startDisplayPair(): Promise<Start> {
     const secret = randomBytes(32).toString("base64url");
     const { data, error } = await db.from("display_pairs").insert({ code, secret }).select("id").single();
     if (data) return { ok: true, code, id: data.id, secret };
-    if (error && !/duplicate|unique/i.test(error.message)) return { ok: false, error: "Couldn't make a code. Try again in a moment." };
+    if (error && !/duplicate|unique/i.test(error.message)) {
+      console.error("display pair insert failed:", error.code, error.message);
+      return { ok: false, error: "Couldn't make a code. Try again in a moment." };
+    }
   }
   return { ok: false, error: "Couldn't make a code. Try again in a moment." };
 }
@@ -71,7 +74,10 @@ export async function approveDisplayPair(_prev: ApproveState, form: FormData): P
 
   const { data: link, error } = await db.auth.admin.generateLink({ type: "magiclink", email: user.email });
   const token_hash = link?.properties?.hashed_token;
-  if (error || !token_hash) return { error: "Couldn't sign the display in. Try again in a moment." };
+  if (error || !token_hash) {
+    console.error("display pair link failed:", error?.code, error?.message);
+    return { error: "Couldn't sign the display in. Try again in a moment." };
+  }
 
   await db.from("display_pairs").update({ token_hash, user_id: user.id }).eq("id", row.id).is("token_hash", null);
   return { ok: true };

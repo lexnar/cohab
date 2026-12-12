@@ -13,3 +13,4 @@ create table if not exists public.display_pairs (
 );
 alter table public.display_pairs enable row level security;
 revoke all on public.display_pairs from anon, authenticated;
+grant all on public.display_pairs to service_role;
