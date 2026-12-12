@@ -58,22 +58,22 @@ select p.home_id, p.id, 'sign', v.meaning, 'adapted', v.word, v.how, v.ref, v.po
 from public.pets p
 cross join (values
   ('Sit', 'SIT', 'ASL SIT, one hand only: pointer and middle fingers together and curled over, like legs sitting on the edge of a bench. (Full ASL sets them on the other hand''s two fingers; we skip the bottom hand.)',
-   '', 2),
+   'https://www.lifeprint.com/asl101/pages-signs/s/sit.htm', 2),
   ('Stand', 'STAND', 'Pointer and middle fingers straight and spread in a V, pointed at the ground, like legs standing. (Full ASL stands them on the other palm; we skip it.)',
-   '', 3),
-  ('Lay down', 'LIE-DOWN', 'The same V (pointer and middle fingers straight and spread), turned palm up, like legs lying down.',
-   '', 4)
+   'https://www.lifeprint.com/asl101/pages-signs/s/stand.htm', 3),
+  ('Lay down', 'LIE-DOWN', 'The same V (pointer and middle fingers straight and spread), turned palm up, like legs lying down. (Full ASL lays the back of the V in the other palm, like legs on a bed; we skip the bottom hand.)',
+   'https://www.lifeprint.com/asl101/pages-signs/l/lie-down.htm', 4)
 ) as v(meaning, word, how, ref, pos)
 where p.slug = 'prophet';
 
 insert into public.signs (home_id, pet_id, kind, meaning, origin, asl_word, how, ref_url, position)
 select p.home_id, p.id, 'sign', 'Outside', 'asl', 'OUTSIDE',
-       'ASL OUTSIDE: open hand starts inside the other hand''s loose C, then pulls up and out, closing the fingers to the thumb as it leaves.',
-       '', 5
+       'ASL OUTSIDE: one hand, open, pulls up and away while the fingers close to the thumb, done twice (once means go out).',
+       'https://www.lifeprint.com/asl101/pages-signs/o/outside.htm', 5
 from public.pets p where p.slug = 'prophet';
 
 insert into public.signs (home_id, pet_id, kind, meaning, origin, asl_word, how, ref_url, position)
 select p.home_id, p.id, 'sign', 'See you later', 'asl', 'SEE-YOU-LATER',
-       'ASL SEE YOU LATER: V hand from beside your eyes moving out toward him (see), then an L hand, thumb on the other palm, tipping forward (later). Edit this if yours is shortened.',
+       'ASL SEE YOU LATER. It''s its own sign, not SEE plus LATER, so add a clip of how you do it.',
        '', 6
 from public.pets p where p.slug = 'prophet';
