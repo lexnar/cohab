@@ -53,6 +53,16 @@ export default async function PetsPage() {
         </Link>
       )}
 
+      <Link href="/signs" className="banner quiet">
+        <span>
+          <strong style={{ display: "block", fontWeight: 600 }}>Signs</strong>
+          <span className="small muted">Signs the pets know, and the ASL we&rsquo;re learning</span>
+        </span>
+        <span style={{ marginLeft: "auto" }}>
+          <ChevronIcon />
+        </span>
+      </Link>
+
       <div className="petgrid">
         {individuals.map((p) => {
           const n = waitingFor(p.id);
