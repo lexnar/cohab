@@ -6,9 +6,9 @@ import { BankAutoSync } from "./bank";
 import { plaidConfigured } from "@/lib/plaid";
 import { personColor } from "@/lib/themes";
 import { AccountSwitcher, SharedDisplaySync } from "./accounts";
-import { BillIcon, HomeIcon, HouseIcon, NotesIcon, PawIcon, TuneIcon } from "./icons";
+import { BillIcon, CalendarIcon, HomeIcon, HouseIcon, NotesIcon, PawIcon, TuneIcon } from "./icons";
 
-type Tab = "home" | "house" | "pets" | "bills" | "notes" | "tune" | null;
+type Tab = "home" | "calendar" | "house" | "pets" | "bills" | "notes" | "tune" | null;
 
 // The frame around every signed-in screen: nav (bottom on phones, a rail on tablets and
 // laptops), the tweak button, and refreshing when you come back to the app.
@@ -32,6 +32,7 @@ export async function Shell({ active, wide, children }: { active: Tab; wide?: bo
           <img src="/icon-v2.png" alt="" width={56} height={56} />
         </span>
         {item("home", "/", "Home", <HomeIcon size={26} />)}
+        {item("calendar", "/calendar", "Calendar", <CalendarIcon size={26} />)}
         {item("house", "/house", "House", <HouseIcon size={26} />)}
         {item("pets", "/pets", "Pets", <PawIcon size={26} />)}
         {item("bills", "/bills", "Bills", <BillIcon size={26} />)}

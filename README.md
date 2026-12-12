@@ -39,7 +39,12 @@ Next.js 16 + Supabase + Vercel, same setup as Karaoke Passport.
 6. Run `supabase/migrations/0012_furniture.sql` (furniture on the floor plan).
 7. Run `supabase/migrations/0013_display_pair.sql`, and add `SUPABASE_SECRET_KEY` (Supabase → Project Settings → API Keys → secret key) to Vercel, marked Sensitive. It lets a phone sign in a display (Settings → Sign in a display).
 8. Run `supabase/migrations/0014_signs.sql` (the sign dictionary: Prophet's signs, ASL you're learning, photos and clips of each sign).
-9. Each person turns notifications on per device in Settings. iPhone/iPad: only from the home-screen app (iOS 16.4+).
+9. Google Calendar (two-way): run `supabase/migrations/0015_calendar.sql`. In Google Cloud Console make a project,
+   enable the Google Calendar API, set up the OAuth consent screen (External; add the two calendar scopes; then
+   "Publish app" so sign-ins don't expire after 7 days), and create an OAuth client ID (Web application) with the
+   redirect URI `https://cohabapp.vercel.app/api/calendar/callback`. Add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`
+   to Vercel (secret marked Sensitive) and redeploy. Then Calendar → Connect Google Calendar.
+10. Each person turns notifications on per device in Settings. iPhone/iPad: only from the home-screen app (iOS 16.4+).
 
 The scheduler calls `/api/remind` with a secret that lives only in the database (`cohab_private.settings`); the
 route hands it back to `push_due()`, which checks it, works out what's due, and remembers what it sent.

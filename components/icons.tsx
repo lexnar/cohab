@@ -38,3 +38,4 @@ export const Logo = ({ size = 26 }: { size?: number }) =>
 export const PawIcon = ({ size = 24, label }: P) =>
   svg(size, label, <><ellipse cx="12" cy="16" rx="5" ry="4" /><circle cx="6" cy="10" r="2" /><circle cx="10" cy="6" r="2" /><circle cx="14" cy="6" r="2" /><circle cx="18" cy="10" r="2" /></>, true);
 export const BillIcon = ({ size = 24, label }: P) => svg(size, label, <><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6M9 16h3" /></>);
+export const CalendarIcon = ({ size = 24, label }: P) => svg(size, label, <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>);
