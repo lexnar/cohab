@@ -339,8 +339,10 @@ export async function addMeasure(petId: string, formData: FormData) {
   const unit = str(formData, "unit") === "kg" ? "kg" : "lb";
   const kg = w > 0 ? Math.round((unit === "kg" ? w : w * 0.45359237) * 1000) / 1000 : null;
   const inches = Number(formData.get("inches")) > 0 ? Number(formData.get("inches")) : null;
-  if (!dog || (kg == null && inches == null)) return;
-  await supabase.from("measures").insert({ home_id: home.id, pet_id: petId, dog, date, kg, inches, note: str(formData, "note", 140), orig: w > 0 ? `${w} ${unit}` : "", by_id: userId });
+  const note = str(formData, "note", 140);
+  // A note on its own is fine too ("smaller than Ayre"), for when there's no exact number yet.
+  if (!dog || (kg == null && inches == null && !note)) return;
+  await supabase.from("measures").insert({ home_id: home.id, pet_id: petId, dog, date, kg, inches, note, orig: w > 0 ? `${w} ${unit}` : "", by_id: userId });
   refresh();
 }
 

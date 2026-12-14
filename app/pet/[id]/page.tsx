@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { addMeasure, completeChore, updatePet } from "../../actions";
 import { Submit } from "@/components/client";
-import { GrowthChart, PetPhoto, PillDot, TaskRow, ageText } from "@/components/pets";
+import { GrowthChart, PetPhoto, RecentMeasures, PillDot, TaskRow, ageText } from "@/components/pets";
 import { Back, Shell } from "@/components/shell";
 import { loadHouse, loadMe, loadPets, nameOf } from "@/lib/home";
 import { dayKey, lastDoneLabel, todayKey } from "@/lib/time";
@@ -160,6 +160,10 @@ export default async function PetPage({ params, searchParams }: { params: Promis
           </div>
           <GrowthChart pet={pet} measures={mine} metric={metric} />
           <details>
+            <summary className="link">Recent measurements</summary>
+            <RecentMeasures measures={mine} />
+          </details>
+          <details>
             <summary className="link">Add a weight or height</summary>
             <form action={addMeasure.bind(null, pet.id)} className="form" style={{ marginTop: 8 }}>
               <select name="dog" className="field" aria-label="Who" defaultValue={pet.name}>
@@ -176,7 +180,7 @@ export default async function PetPage({ params, searchParams }: { params: Promis
                 </select>
               </div>
               <input name="inches" type="number" step="0.125" min="0" className="field" placeholder="Height in inches (optional)" aria-label="Height in inches" />
-              <input name="note" className="field" maxLength={140} placeholder="Note (optional)" aria-label="Note" />
+              <input name="note" className="field" maxLength={140} placeholder="Note (a note alone is fine if there's no number yet)" aria-label="Note" />
               <Submit pendingText="Saving…">Add it</Submit>
             </form>
           </details>

@@ -174,3 +174,28 @@ export function GrowthChart({ pet, measures, metric }: { pet: Pet; measures: Mea
     </figure>
   );
 }
+
+// The latest few measurements as a list, notes included (some have a note and no number yet).
+export function RecentMeasures({ measures, max = 8 }: { measures: Measure[]; max?: number }) {
+  const rows = [...measures].sort((a, b) => b.date.localeCompare(a.date)).slice(0, max);
+  if (!rows.length) return null;
+  const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return (
+    <ul className="measure-list">
+      {rows.map((m) => {
+        const bits = [m.kg != null ? `${(Number(m.kg) * 2.20462).toFixed(1)} lb` : "", m.inches != null ? `${m.inches}″` : ""].filter(Boolean).join(", ");
+        return (
+          <li key={m.id}>
+            <span className="muted small">{day(m.date)}</span>
+            <strong>{m.dog}</strong>
+            <span>
+              {bits}
+              {bits && m.note ? " · " : ""}
+              {m.note && <span className="muted">{m.note}</span>}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
