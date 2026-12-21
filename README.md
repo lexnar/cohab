@@ -45,7 +45,8 @@ Next.js 16 + Supabase + Vercel, same setup as Karaoke Passport.
    redirect URI `https://cohabapp.vercel.app/api/calendar/callback`. Add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`
    to Vercel (secret marked Sensitive) and redeploy. Then Calendar → Connect Google Calendar.
 10. Timing (how long things really take): run `supabase/migrations/0016_timing.sql`.
-11. Each person turns notifications on per device in Settings. iPhone/iPad: only from the home-screen app (iOS 16.4+).
+11. Tags set up in place: run `supabase/migrations/0017_tags.sql`. (Merging chores uses SUPABASE_SECRET_KEY.)
+12. Each person turns notifications on per device in Settings. iPhone/iPad: only from the home-screen app (iOS 16.4+).
 
 The scheduler calls `/api/remind` with a secret that lives only in the database (`cohab_private.settings`); the
 route hands it back to `push_due()`, which checks it, works out what's due, and remembers what it sent.

@@ -44,9 +44,14 @@ export default async function HousePage({ searchParams }: { searchParams: Promis
           <h1>House</h1>
           <p className="muted">Tap a room to see what it needs.</p>
         </div>
-        <Link href={`/house/edit${floor ? `?floor=${floor.id}` : ""}`} className="btn small">
-          Edit the floor plan
-        </Link>
+        <span className="row" style={{ gap: 8 }}>
+          <Link href="/tags" className="btn small primary">
+            Tags
+          </Link>
+          <Link href={`/house/edit${floor ? `?floor=${floor.id}` : ""}`} className="btn small">
+            Edit the floor plan
+          </Link>
+        </span>
       </div>
       {house.floors.length > 1 && (
         <nav className="chips" aria-label="Floors">

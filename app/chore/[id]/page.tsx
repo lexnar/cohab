@@ -7,6 +7,7 @@ import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { everyWords, fmtMinutes, learn, SIZE_WORD, type Entry } from "@/lib/insights";
 import { applyLearnedEvery, applyLearnedSize } from "../../timing-actions";
+import { mergeChore } from "../../tag-actions";
 import { Back, Shell } from "@/components/shell";
 import { loadHouse, loadMe, nameOf, roomLabel } from "@/lib/home";
 import { INTERVALS } from "@/lib/template";
@@ -15,9 +16,9 @@ import { SIZE_NAMES } from "@/lib/value";
 
 export const metadata = { title: "Chore · CoHab" };
 
-export default async function ChorePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> }) {
+export default async function ChorePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; merged?: string }> }) {
   const { id } = await params;
-  const { saved } = await searchParams;
+  const { saved, merged } = await searchParams;
   const { user, home, members } = await loadMe();
   if (!user || !home) redirect("/");
   const house = await loadHouse(home.id, user.id, members.length);
@@ -37,6 +38,7 @@ export default async function ChorePage({ params, searchParams }: { params: Prom
       <Back href={room ? `/room/${room.id}` : "/house"} label={room ? roomLabel(room) : "House"} />
       <h1>{c.name}</h1>
       {saved && <p className="banner ok">Saved.</p>}
+      {merged && <p className="banner ok">Merged. Everything is together here now.</p>}
 
       {know && (
         <section className="card stack">
@@ -188,13 +190,36 @@ export default async function ChorePage({ params, searchParams }: { params: Prom
           <h2>NFC tag for this chore</h2>
         </summary>
         <div className="stack" style={{ gap: 6, marginTop: 10 }}>
-          <span className="small muted">On your phone in Chrome, tap Write to a tag and hold a sticker to the back of the phone. (Or copy the address into NFC Tools.) Tapping the tag logs this chore, with Undo right after. Good for places that aren&rsquo;t on the floor plan.</span>
+          <span className="small muted">On your phone in Chrome, tap Write to a tag and hold a sticker to the back of the phone. (Or copy the address into NFC Tools.) Tapping the tag logs this chore, with Undo right after. Good for places that aren&rsquo;t on the floor plan. Or set one up in place from <Link className="link" href="/tags">Tags</Link>.</span>
           <div className="row wrap">
             <code style={{ fontSize: 13, overflowWrap: "anywhere" }}>{`${origin}/tap/${c.id}`}</code>
             <CopyButton text={`${origin}/tap/${c.id}`} label="Copy" />
             <WriteTagButton url={`${origin}/tap/${c.id}`} />
           </div>
         </div>
+      </details>
+
+      <details className="card">
+        <summary>
+          <h2>Same as another chore?</h2>
+        </summary>
+        <form action={mergeChore.bind(null, c.id)} className="stack" style={{ gap: 8, marginTop: 10 }}>
+          <span className="small muted">Merge this into the other one. All the history, timing and tags move over, then this one goes away.</span>
+          <select name="into" className="field" aria-label="Merge into" defaultValue="">
+            <option value="" disabled>
+              Pick the one to keep
+            </option>
+            {house.chores
+              .filter((x) => x.id !== c.id)
+              .sort((a, b) => a.name.localeCompare(b.name))
+              .map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
+                </option>
+              ))}
+          </select>
+          <Submit className="btn" pendingText="Merging…">Merge</Submit>
+        </form>
       </details>
 
       <form action={archiveChore.bind(null, c.id)}>
