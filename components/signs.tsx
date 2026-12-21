@@ -79,8 +79,10 @@ export function MediaPicker({ homeId, url, kind }: { homeId: string; url?: strin
   async function pick(file: File | undefined) {
     if (!file) return;
     const isClip = file.type.startsWith("video/");
-    if (isClip && file.size > MAX_CLIP) {
-      setMsg("That clip is a bit long. A few seconds is plenty: try 5 to 10.");
+    // GIFs (like the ones on sign sites) go up as they are: shrinking would freeze them on one frame.
+    const isGif = file.type === "image/gif";
+    if ((isClip || isGif) && file.size > MAX_CLIP) {
+      setMsg(isGif ? "That GIF is too big. Try a shorter or smaller one." : "That clip is a bit long. A few seconds is plenty: try 5 to 10.");
       return;
     }
     setMsg("");
@@ -88,12 +90,12 @@ export function MediaPicker({ homeId, url, kind }: { homeId: string; url?: strin
     busyRef.current = true;
     setPreview({ url: URL.createObjectURL(file), kind: isClip ? "clip" : "photo" });
     try {
-      const body = isClip ? file : await shrink(file);
-      const ext = isClip ? (file.type === "video/quicktime" ? "mov" : file.type === "video/webm" ? "webm" : "mp4") : "jpg";
+      const body = isClip || isGif ? file : await shrink(file);
+      const ext = isClip ? (file.type === "video/quicktime" ? "mov" : file.type === "video/webm" ? "webm" : "mp4") : isGif ? "gif" : "jpg";
       const p = `${homeId}/${crypto.randomUUID()}.${ext}`;
       const { error } = await createClient()
         .storage.from("signs")
-        .upload(p, body, { contentType: isClip ? file.type || "video/mp4" : "image/jpeg" });
+        .upload(p, body, { contentType: isClip ? file.type || "video/mp4" : isGif ? "image/gif" : "image/jpeg" });
       if (error) throw error;
       setPath(p);
       setMediaKind(isClip ? "clip" : "photo");
@@ -117,7 +119,7 @@ export function MediaPicker({ homeId, url, kind }: { homeId: string; url?: strin
           <input type="file" accept="video/*" capture="user" className="sr" onChange={(e) => pick(e.target.files?.[0])} disabled={busy} />
         </label>
         <label className="btn outline small">
-          Photo
+          Photo or GIF
           <input type="file" accept="image/*" className="sr" onChange={(e) => pick(e.target.files?.[0])} disabled={busy} />
         </label>
         {preview && !cleared && !busy && (

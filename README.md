@@ -46,6 +46,7 @@ Next.js 16 + Supabase + Vercel, same setup as Karaoke Passport.
    to Vercel (secret marked Sensitive) and redeploy. Then Calendar → Connect Google Calendar.
 10. Timing (how long things really take): run `supabase/migrations/0016_timing.sql`.
 11. Tags set up in place: run `supabase/migrations/0017_tags.sql`. (Merging chores uses SUPABASE_SECRET_KEY.)
+12. GIFs on signs: run `supabase/migrations/0018_sign_gifs.sql`.
 12. Each person turns notifications on per device in Settings. iPhone/iPad: only from the home-screen app (iOS 16.4+).
 
 The scheduler calls `/api/remind` with a secret that lives only in the database (`cohab_private.settings`); the
