@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { archiveChore, undoCompletion, updateChore } from "../../actions";
-import { Submit } from "@/components/client";
+import { CopyButton, Submit } from "@/components/client";
+import { headers } from "next/headers";
 import { Back, Shell } from "@/components/shell";
 import { loadHouse, loadMe, nameOf, roomLabel } from "@/lib/home";
 import { INTERVALS } from "@/lib/template";
@@ -21,6 +22,8 @@ export default async function ChorePage({ params, searchParams }: { params: Prom
   const history = house.completions.filter((x) => x.chore_id === id).slice(0, 25);
   const room = house.rooms.find((r) => r.id === c.room_id);
   const rated = c.kind === "obligation" || c.myRating != null;
+  const h = await headers();
+  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host") ?? "cohabapp.vercel.app"}`;
 
   return (
     <Shell active="house">
@@ -120,6 +123,19 @@ export default async function ChorePage({ params, searchParams }: { params: Prom
           You see this one differently. Talk it over
         </Link>
       )}
+
+      <details className="card">
+        <summary>
+          <h2>NFC tag for this chore</h2>
+        </summary>
+        <div className="stack" style={{ gap: 6, marginTop: 10 }}>
+          <span className="small muted">Write this address onto a tag (NFC Tools: Write → Add a record → URL/URI). Tapping the tag logs this chore, with Undo right after. Good for places that aren&rsquo;t on the floor plan.</span>
+          <div className="row wrap">
+            <code style={{ fontSize: 13, overflowWrap: "anywhere" }}>{`${origin}/tap/${c.id}`}</code>
+            <CopyButton text={`${origin}/tap/${c.id}`} label="Copy" />
+          </div>
+        </div>
+      </details>
 
       <form action={archiveChore.bind(null, c.id)}>
         <Submit className="link">
