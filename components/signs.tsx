@@ -21,6 +21,8 @@ export function SignMedia({ url, kind, size, rounded = 14 }: { url: string | nul
   const box: React.CSSProperties = size
     ? { width: size, height: size, borderRadius: rounded, objectFit: "cover", flexShrink: 0, background: "var(--line)" }
     : { width: "100%", maxHeight: 420, borderRadius: rounded, objectFit: "contain", background: "var(--line)" };
+  // With a picture, thumbnails keep its full shape (no cropping): same height, as wide as it is.
+  const thumb: React.CSSProperties = { height: size, width: "auto", maxWidth: "100%", borderRadius: rounded, objectFit: "contain", flexShrink: 0, background: "var(--line)" };
   if (!url) {
     return (
       <span className="center muted" style={{ ...box, display: "grid", placeItems: "center", height: size ?? 160 }} aria-hidden>
@@ -28,9 +30,9 @@ export function SignMedia({ url, kind, size, rounded = 14 }: { url: string | nul
       </span>
     );
   }
-  if (kind === "clip") return <video src={url} style={box} muted loop playsInline autoPlay={!size} controls={!size} preload="metadata" aria-label="Clip of the sign" />;
+  if (kind === "clip") return <video src={url} style={size ? thumb : box} muted loop playsInline autoPlay={!size} controls={!size} preload="metadata" aria-label="Clip of the sign" />;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={url} alt="Photo of the sign" style={box} />;
+  return <img src={url} alt="Photo of the sign" style={size ? thumb : box} />;
 }
 
 // Photos shrink to 1600px on the long side, so they're quick to load.
