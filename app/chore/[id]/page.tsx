@@ -4,6 +4,9 @@ import { archiveChore, undoCompletion, updateChore } from "../../actions";
 import { CopyButton, Submit } from "@/components/client";
 import { WriteTagButton } from "@/components/nfc-write";
 import { headers } from "next/headers";
+import { createClient } from "@/lib/supabase/server";
+import { everyWords, fmtMinutes, learn, SIZE_WORD, type Entry } from "@/lib/insights";
+import { applyLearnedEvery, applyLearnedSize } from "../../timing-actions";
 import { Back, Shell } from "@/components/shell";
 import { loadHouse, loadMe, nameOf, roomLabel } from "@/lib/home";
 import { INTERVALS } from "@/lib/template";
@@ -23,6 +26,9 @@ export default async function ChorePage({ params, searchParams }: { params: Prom
   const history = house.completions.filter((x) => x.chore_id === id).slice(0, 25);
   const room = house.rooms.find((r) => r.id === c.room_id);
   const rated = c.kind === "obligation" || c.myRating != null;
+  const db = await createClient();
+  const { data: logRows, error: logErr } = await db.from("completions").select("done_at, minutes").eq("chore_id", c.id).order("done_at", { ascending: false }).limit(300);
+  const know = !logErr && logRows ? learn(logRows as Entry[], c.every_days, c.level) : null;
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host") ?? "cohabapp.vercel.app"}`;
 
@@ -31,6 +37,58 @@ export default async function ChorePage({ params, searchParams }: { params: Prom
       <Back href={room ? `/room/${room.id}` : "/house"} label={room ? roomLabel(room) : "House"} />
       <h1>{c.name}</h1>
       {saved && <p className="banner ok">Saved.</p>}
+
+      {know && (
+        <section className="card stack">
+          <h2>What we&rsquo;ve learned</h2>
+          {know.timed === 0 && know.count < 3 ? (
+            <p className="muted">Nothing yet. Each time you log this, pick roughly how long it took or run a timer, and this fills in on its own.</p>
+          ) : (
+            <ul className="learned">
+              {know.typical != null && (
+                <li>
+                  <strong>Takes about {fmtMinutes(know.typical)}</strong>
+                  <span className="muted small">
+                    {know.timed === 1 ? "timed once so far" : `from ${know.timed} times`}
+                    {know.lastTook != null && know.timed > 1 ? ` · last time ${fmtMinutes(know.lastTook)}` : ""}
+                  </span>
+                </li>
+              )}
+              {know.regular != null && (
+                <li>
+                  <strong>Kept up: about {fmtMinutes(know.regular)}</strong>
+                  <span className="muted small">when it&rsquo;s been under {know.aWhileAfter} days</span>
+                </li>
+              )}
+              {know.aWhile != null && (
+                <li>
+                  <strong>After a while: about {fmtMinutes(know.aWhile)}</strong>
+                  <span className="muted small">when it&rsquo;s been {know.aWhileAfter}+ days</span>
+                </li>
+              )}
+              {know.rhythm != null && (
+                <li>
+                  <strong>Happens about {everyWords(know.rhythm < 1.5 ? 1 : Math.round(know.rhythm))}</strong>
+                  <span className="muted small">from {know.count} times logged</span>
+                </li>
+              )}
+              {know.timed > 0 && know.regular == null && know.aWhile == null && <li className="muted small">A few more timed entries and this will show how much longer it takes when it&rsquo;s been a while.</li>}
+            </ul>
+          )}
+          {know.suggestSize != null && (
+            <form action={applyLearnedSize.bind(null, c.id, know.suggestSize)} className="row wrap" style={{ gap: 8 }}>
+              <span className="small">It&rsquo;s set as {SIZE_WORD[c.level]}, but it usually takes {fmtMinutes(know.typical!)}.</span>
+              <Submit className="btn small outline">Make it {SIZE_WORD[know.suggestSize]}</Submit>
+            </form>
+          )}
+          {know.suggestEvery != null && (
+            <form action={applyLearnedEvery.bind(null, c.id, know.suggestEvery)} className="row wrap" style={{ gap: 8 }}>
+              <span className="small">{c.every_days ? `It's set to ${everyWords(c.every_days)}, but it happens about ${everyWords(know.suggestEvery)}.` : `It happens about ${everyWords(know.suggestEvery)}.`}</span>
+              <Submit className="btn small outline">{c.every_days ? "Use that" : "Remind us on that rhythm"}</Submit>
+            </form>
+          )}
+        </section>
+      )}
 
       <section className="card stack">
         <h2>History</h2>

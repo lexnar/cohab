@@ -442,3 +442,11 @@ button[aria-busy="true"] { opacity: 0.7; }
 .today-sky strong { font-size: 1.6em; font-weight: 700; }
 .measure-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .measure-list li { display: grid; grid-template-columns: 52px 76px 1fr; gap: 8px; align-items: baseline; }
+.learned { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.learned li { display: flex; flex-direction: column; gap: 1px; }
+.timerbar { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.timerrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--accent); border-radius: 14px; padding: 8px 10px 8px 14px; }
+.timerrow .t { flex: 1; min-width: 160px; }
+.timerrow .pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); animation: timerpulse 1.6s ease-in-out infinite; flex: none; }
+@keyframes timerpulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .timerrow .pulse { animation: none; } }

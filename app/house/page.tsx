@@ -1,12 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { addChore } from "../actions";
 import { ChoreCard, FewThenFold } from "@/components/chores";
-import { Submit } from "@/components/client";
 import { FloorMap, HeatLegend } from "@/components/floor-map";
 import { Shell } from "@/components/shell";
+import { QuickAddChore } from "@/components/quick-add";
 import { loadHouse, loadMe, roomLabel } from "@/lib/home";
-import { INTERVALS } from "@/lib/template";
 import type { ItemRow } from "@/lib/furniture";
 import type { MarkerRow } from "@/lib/markers";
 import { createClient } from "@/lib/supabase/server";
@@ -117,40 +115,7 @@ export default async function HousePage({ searchParams }: { searchParams: Promis
             <summary>
               <h2>Add a chore</h2>
             </summary>
-            <form action={addChore} className="form" style={{ marginTop: 12 }}>
-              <input name="name" className="field" required maxLength={80} placeholder="What needs doing?" aria-label="Chore name" />
-              <select name="room_id" className="field" aria-label="Room" defaultValue="none">
-                <option value="none">Not in a room</option>
-                {house.floors.map((f) => (
-                  <optgroup key={f.id} label={f.name}>
-                    {house.rooms
-                      .filter((r) => r.floor_id === f.id && r.kind === "room")
-                      .map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {roomLabel(r)}
-                        </option>
-                      ))}
-                  </optgroup>
-                ))}
-              </select>
-              <select name="every_days" className="field" aria-label="How often" defaultValue="7">
-                {INTERVALS.map((i) => (
-                  <option key={i.label} value={i.days ?? "none"}>
-                    {i.label}
-                  </option>
-                ))}
-              </select>
-              <select name="level" className="field" aria-label="Size" defaultValue="2">
-                <option value="1">Quick (a few minutes)</option>
-                <option value="2">Small (5 to 15 minutes)</option>
-                <option value="3">Medium (15 to 45 minutes)</option>
-                <option value="4">Big (45 minutes or more)</option>
-              </select>
-              <label className="row">
-                <input type="checkbox" name="kind" value="obligation" /> It’s a must-do (pets, meds)
-              </label>
-              <Submit pendingText="Adding…">Add it</Submit>
-            </form>
+            <QuickAddChore rooms={house.floors.flatMap((f) => house.rooms.filter((r) => r.floor_id === f.id && r.kind === "room").map((r) => ({ id: r.id, label: roomLabel(r), floor: f.name })))} />
           </details>
         </section>
       </div>

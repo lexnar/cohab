@@ -17,5 +17,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   revalidatePath("/", "layout");
   const q = new URLSearchParams({ c: r.c.id, d: r.doneId ?? "", o: String(r.opened), back: "/", tap: "1" });
   if (r.already) q.set("already", "1");
+  if (r.took) q.set("took", String(r.took));
+  if (r.timing) q.set("timing", "1");
   return NextResponse.redirect(`${origin}/done?${q}`);
 }

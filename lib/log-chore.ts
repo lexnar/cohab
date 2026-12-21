@@ -4,7 +4,7 @@ import { earnedCredits } from "@/lib/value";
 
 type Member = { id: string };
 
-export type Logged = { c: ChoreState; doneId: string | null; opened: number; already: boolean };
+export type Logged = { c: ChoreState; doneId: string | null; opened: number; already: boolean; took?: number; timing?: boolean };
 
 // Log one chore as done by this person. Shared by the Done button and by NFC tag taps.
 // `fromTap` guards against a tag read twice in a row: a second tap within two minutes
@@ -20,6 +20,23 @@ export async function logChore(
   if (!c) return null;
 
   if (fromTap) {
+    // Tapping the same tag again while its timer runs stops the timer: tap to start, tap to finish.
+    const { data: running, error: timingMissing } = await supabase
+      .from("completions")
+      .select("id, timer_started_at")
+      .eq("chore_id", c.id)
+      .eq("user_id", userId)
+      .not("timer_started_at", "is", null)
+      .order("timer_started_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!timingMissing && running?.timer_started_at) {
+      const ms = Date.now() - Date.parse(running.timer_started_at);
+      if (ms < 60_000) return { c, doneId: running.id, opened: 0, already: false, timing: true };
+      const took = Math.max(1, Math.min(1440, Math.round(ms / 6000) / 10));
+      await supabase.from("completions").update({ minutes: took, timer_started_at: null, done_at: new Date().toISOString() }).eq("id", running.id);
+      return { c, doneId: running.id, opened: 0, already: false, took };
+    }
     if (c.kind === "obligation" && !c.due) return { c, doneId: null, opened: 0, already: true };
     const since = new Date(Date.now() - 2 * 60_000).toISOString();
     const { data: recent } = await supabase

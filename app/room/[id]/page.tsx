@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { addChore, assignRoom, renameRoom } from "../../actions";
+import { assignRoom, renameRoom } from "../../actions";
+import { QuickAddChore } from "@/components/quick-add";
 import { ChoreCard, FewThenFold, MustDoList, MustDosCovered } from "@/components/chores";
 import { Submit } from "@/components/client";
 import { Back, Shell } from "@/components/shell";
 import { loadHouse, loadMe, roomLabel } from "@/lib/home";
-import { INTERVALS } from "@/lib/template";
 
 export const metadata = { title: "Room · CoHab" };
 
@@ -102,27 +102,7 @@ export default async function RoomPage({ params }: { params: Promise<{ id: strin
         <summary>
           <h2>Add a chore to this room</h2>
         </summary>
-        <form action={addChore} className="form" style={{ marginTop: 12 }}>
-          <input type="hidden" name="room_id" value={room.id} />
-          <input name="name" className="field" required maxLength={80} placeholder="What needs doing?" aria-label="Chore name" />
-          <select name="every_days" className="field" aria-label="How often" defaultValue="7">
-            {INTERVALS.map((i) => (
-              <option key={i.label} value={i.days ?? "none"}>
-                {i.label}
-              </option>
-            ))}
-          </select>
-          <select name="level" className="field" aria-label="Size" defaultValue="2">
-            <option value="1">Quick (a few minutes)</option>
-            <option value="2">Small (5 to 15 minutes)</option>
-            <option value="3">Medium (15 to 45 minutes)</option>
-            <option value="4">Big (45 minutes or more)</option>
-          </select>
-          <label className="row">
-            <input type="checkbox" name="kind" value="obligation" /> It’s a must-do (pets, meds)
-          </label>
-          <Submit pendingText="Adding…">Add it</Submit>
-        </form>
+        <QuickAddChore roomId={room.id} />
       </details>
 
       {room.name && (

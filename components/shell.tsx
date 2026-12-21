@@ -3,6 +3,7 @@ import { loadMe, loadNotesFor } from "@/lib/home";
 import { InstallPrompt, RefreshOnFocus, TweakButton } from "./client";
 import { ServiceWorker } from "./push";
 import { BankAutoSync } from "./bank";
+import { TimerBar } from "./timer-bar";
 import { plaidConfigured } from "@/lib/plaid";
 import { personColor } from "@/lib/themes";
 import { AccountSwitcher, SharedDisplaySync } from "./accounts";
@@ -40,7 +41,10 @@ export async function Shell({ active, wide, children }: { active: Tab; wide?: bo
         {item("tune", "/tune", "Tune", <TuneIcon size={26} />)}
         {me && home && <AccountSwitcher me={person(me)} members={members.map(person)} colorOf={Object.fromEntries(members.map((m) => [m.id, personColor(m.color)]))} />}
       </nav>
-      <main className={`main${wide ? " wide" : ""}`}>{children}</main>
+      <main className={`main${wide ? " wide" : ""}`}>
+        {user && <TimerBar userId={user.id} />}
+        {children}
+      </main>
       {home && <TweakButton />}
       <RefreshOnFocus />
       {me && <SharedDisplaySync me={person(me)} />}
