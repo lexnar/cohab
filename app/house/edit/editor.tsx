@@ -5,6 +5,7 @@ import { startTransition, useActionState, useCallback, useEffect, useRef, useSta
 import { saveFloorLayout, type LayoutState } from "../../actions";
 import { MARKER_KINDS, kindOf, markerColor, type Target } from "@/lib/markers";
 import { CopyButton } from "@/components/client";
+import { WriteTagButton } from "@/components/nfc-write";
 import { ITEM_KINDS, PRESETS, feet, itemFill, itemStroke } from "@/lib/furniture";
 
 type Room = { id?: string; key: string; number: number | null; name: string; kind: string; x: number; y: number; w: number; h: number };
@@ -482,10 +483,11 @@ export function FloorEditor({ initial, back, targets, origin }: { initial: Layou
               )}
               {selMarker.id ? (
                 <div className="stack" style={{ gap: 6 }}>
-                  <span className="small muted">Write this address onto the tag (with an app like NFC Tools, &ldquo;Add a record → URL&rdquo;):</span>
+                  <span className="small muted">On your phone in Chrome, tap Write to a tag and hold a sticker to the back of the phone. Or copy the address into an app like NFC Tools (&ldquo;Add a record → URL&rdquo;):</span>
                   <div className="row wrap">
                     <code style={{ fontSize: 13, overflowWrap: "anywhere" }}>{`${origin}/t/${selMarker.id}`}</code>
                     <CopyButton text={`${origin}/t/${selMarker.id}`} label="Copy" />
+                    <WriteTagButton url={`${origin}/t/${selMarker.id}`} />
                   </div>
                   <span className="small muted">You can change what it opens anytime without rewriting the tag.</span>
                 </div>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { archiveChore, undoCompletion, updateChore } from "../../actions";
 import { CopyButton, Submit } from "@/components/client";
+import { WriteTagButton } from "@/components/nfc-write";
 import { headers } from "next/headers";
 import { Back, Shell } from "@/components/shell";
 import { loadHouse, loadMe, nameOf, roomLabel } from "@/lib/home";
@@ -129,10 +130,11 @@ export default async function ChorePage({ params, searchParams }: { params: Prom
           <h2>NFC tag for this chore</h2>
         </summary>
         <div className="stack" style={{ gap: 6, marginTop: 10 }}>
-          <span className="small muted">Write this address onto a tag (NFC Tools: Write → Add a record → URL/URI). Tapping the tag logs this chore, with Undo right after. Good for places that aren&rsquo;t on the floor plan.</span>
+          <span className="small muted">On your phone in Chrome, tap Write to a tag and hold a sticker to the back of the phone. (Or copy the address into NFC Tools.) Tapping the tag logs this chore, with Undo right after. Good for places that aren&rsquo;t on the floor plan.</span>
           <div className="row wrap">
             <code style={{ fontSize: 13, overflowWrap: "anywhere" }}>{`${origin}/tap/${c.id}`}</code>
             <CopyButton text={`${origin}/tap/${c.id}`} label="Copy" />
+            <WriteTagButton url={`${origin}/tap/${c.id}`} />
           </div>
         </div>
       </details>
