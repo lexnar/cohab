@@ -11,7 +11,7 @@ export const metadata = { title: "Done · CoHab" };
 
 // Right after a chore: a calm "done", whether it opened something, and an easy way to
 // leave the other person a note. Undo is right there in case of a mis-tap.
-export default async function DonePage({ searchParams }: { searchParams: Promise<{ c?: string; d?: string; o?: string; back?: string }> }) {
+export default async function DonePage({ searchParams }: { searchParams: Promise<{ c?: string; d?: string; o?: string; back?: string; tap?: string; already?: string }> }) {
   const sp = await searchParams;
   const { user, home, members } = await loadMe();
   if (!user || !home) redirect("/");
@@ -29,8 +29,14 @@ export default async function DonePage({ searchParams }: { searchParams: Promise
           <CheckIcon />
         </span>
         <span>
-          <strong style={{ display: "block", fontSize: "1.1em" }}>{c ? `${c.name}: done` : "Done"}</strong>
-          <span className="small">That helps. Thank you.</span>
+          <strong style={{ display: "block", fontSize: "1.1em" }}>{c ? `${c.name}: ${sp.already ? "already done" : "done"}` : "Done"}</strong>
+          <span className="small">
+            {sp.already
+              ? `Already logged${c?.lastByName ? ` by ${c.lastByName}` : ""}${c?.twice ? " for this part of the day" : ""}, so nothing new was added.`
+              : sp.tap
+                ? "Logged with a tap. Thank you."
+                : "That helps. Thank you."}
+          </span>
         </span>
       </div>
 
@@ -60,7 +66,7 @@ export default async function DonePage({ searchParams }: { searchParams: Promise
       )}
 
       <div className="grid2" style={{ marginTop: "auto" }}>
-        {sp.d ? (
+        {sp.d && !sp.already ? (
           <form action={undoCompletion.bind(null, sp.d, back)}>
             <Submit className="btn block">
               Undo

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { loadHouse, loadMe, loadNotesFor } from "@/lib/home";
+import { logChore } from "@/lib/log-chore";
 import { createClient } from "@/lib/supabase/server";
 import { STARTER_CHORES, TEMPLATES } from "@/lib/template";
 import { earnedCredits } from "@/lib/value";
@@ -87,19 +88,11 @@ export async function joinHome(_prev: JoinState, formData: FormData): Promise<Jo
 
 export async function completeChore(choreId: string, back: string) {
   const { supabase, userId, home, members } = await ctx();
-  const house = await loadHouse(home.id, userId, members.length);
-  const c = house.chores.find((x) => x.id === choreId);
-  if (!c) redirect(back);
-  const credits = earnedCredits({ chore: c, base: c.base, flaggers: c.flaggedBy.length, members: members.length, timesToday: c.timesToday, lastDone: c.lastDone, now: Date.now() });
-  const before = await loadNotesFor(home.id, userId);
-  const { data: done } = await supabase.from("completions").insert({ home_id: home.id, chore_id: c.id, user_id: userId, credits, slot: c.twice ? c.slot : null }).select("id").single();
-  // Done, so nobody needs to be bugged by it anymore.
-  await supabase.from("flags").delete().eq("chore_id", c.id);
-  const after = await loadNotesFor(home.id, userId);
-  const opened = after.ready.filter((id) => !before.ready.includes(id)).length;
+  const r = await logChore(supabase, { userId, homeId: home.id, members, choreId });
+  if (!r) redirect(back);
   refresh();
-  if (c.kind === "obligation") redirect(back);
-  redirect(`/done?c=${c.id}&d=${done?.id ?? ""}&o=${opened}&back=${encodeURIComponent(back)}`);
+  if (r.c.kind === "obligation") redirect(back);
+  redirect(`/done?c=${r.c.id}&d=${r.doneId ?? ""}&o=${r.opened}&back=${encodeURIComponent(back)}`);
 }
 
 // "All done" for a group of must-dos (the cats' dinner, a room of tanks). Must-dos earn 1 each

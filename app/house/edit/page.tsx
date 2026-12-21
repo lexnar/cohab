@@ -36,6 +36,9 @@ export default async function EditHousePage({ searchParams }: { searchParams: Pr
     ...tanks.map((t) => ({ href: `/tank/${t.id}`, label: `Tank: ${t.name}` })),
     ...house.rooms.filter((r) => r.kind === "room").map((r) => ({ href: `/room/${r.id}`, label: `Room: ${roomLabel(r)}` })),
     ...house.chores.filter((c) => !c.pet_id && !c.tank_id).map((c) => ({ href: `/chore/${c.id}`, label: `Chore: ${c.name}` })),
+    // Pet and tank chores too, so a tag on the food bin or a tank can log them with a tap.
+    ...house.chores.filter((c) => c.pet_id).map((c) => ({ href: `/chore/${c.id}`, label: `${pets.find((p) => p.id === c.pet_id)?.name ?? "Pet"}: ${c.name}` })),
+    ...house.chores.filter((c) => c.tank_id).map((c) => ({ href: `/chore/${c.id}`, label: `${tanks.find((t) => t.id === c.tank_id)?.name ?? "Tank"}: ${c.name}` })),
   ];
 
   return (

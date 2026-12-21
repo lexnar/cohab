@@ -454,7 +454,12 @@ export function FloorEditor({ initial, back, targets, origin }: { initial: Layou
               <label className="label" htmlFor="mk-target">
                 Tapping the tag opens
               </label>
-              <select id="mk-target" className="field" value={selMarker.target} onChange={(e) => patchMarker(selMarker.key, { target: e.target.value })}>
+              <select
+                id="mk-target"
+                className="field"
+                value={selMarker.target.replace(/\?open$/, "")}
+                onChange={(e) => patchMarker(selMarker.key, { target: e.target.value + (selMarker.target.endsWith("?open") && e.target.value.startsWith("/chore/") ? "?open" : "") })}
+              >
                 <option value="">Just this marker&rsquo;s notes</option>
                 {targets.map((t) => (
                   <option key={t.href} value={t.href}>
@@ -462,6 +467,19 @@ export function FloorEditor({ initial, back, targets, origin }: { initial: Layou
                   </option>
                 ))}
               </select>
+              {selMarker.target.startsWith("/chore/") && (
+                <label className="row small" style={{ gap: 8 }}>
+                  <input
+                    type="checkbox"
+                    checked={!selMarker.target.endsWith("?open")}
+                    onChange={(e) => {
+                      const base = selMarker.target.replace(/\?open$/, "");
+                      patchMarker(selMarker.key, { target: e.target.checked ? base : `${base}?open` });
+                    }}
+                  />
+                  <span>A tap marks it done (with Undo right after)</span>
+                </label>
+              )}
               {selMarker.id ? (
                 <div className="stack" style={{ gap: 6 }}>
                   <span className="small muted">Write this address onto the tag (with an app like NFC Tools, &ldquo;Add a record → URL&rdquo;):</span>
