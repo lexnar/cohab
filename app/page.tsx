@@ -2,6 +2,7 @@ import { DisplayPair } from "@/components/pair";
 import Link from "next/link";
 import { Suspense } from "react";
 import { TodayCard } from "@/components/today";
+import { BoardOnHome } from "@/components/board-home";
 import { createHome } from "./actions";
 import { ChoreCard, FewThenFold, MustDosCovered } from "@/components/chores";
 import { MustDoGroups } from "@/components/pets";
@@ -111,6 +112,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </section>
 
         <section className="stack dash-side" aria-label="Together">
+          <Suspense fallback={null}>
+            <BoardOnHome homeId={home.id} />
+          </Suspense>
           <Suspense fallback={null}>
             <TodayCard homeId={home.id} />
           </Suspense>
