@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore } from "react";
+import { tagAddress } from "@/lib/in-app";
 
 // Write a CoHab address straight onto an NFC tag, from Chrome on Android (Web NFC).
 // Other browsers don't offer it, so the button simply doesn't show there; Copy still works.
@@ -36,7 +37,7 @@ export function WriteTagButton({ url }: { url: string }) {
     setMsg("Hold a tag flat against the back of your phone…");
     try {
       // write() waits for a tag, then replaces whatever was on it with this one address.
-      await new window.NDEFReader!().write({ records: [{ recordType: "url", data: url }] }, { signal: ctl.signal, overwrite: true });
+      await new window.NDEFReader!().write({ records: [{ recordType: "url", data: tagAddress(url) }] }, { signal: ctl.signal, overwrite: true });
       setState("done");
       setMsg("Written. Lock and unlock your phone, then tap the tag to try it.");
       navigator.vibrate?.(60);

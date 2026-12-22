@@ -1,3 +1,4 @@
+import { GetAndroidApp } from "@/components/get-app";
 import { ApproveDisplay } from "@/components/pair";
 import Link from "next/link";
 import { headers } from "next/headers";
@@ -194,6 +195,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
       <section className="card stack">
         <h2>This device</h2>
+        <GetAndroidApp />
         <details>
           <summary className="link">Sign in a display</summary>
           <div style={{ marginTop: 10 }}>

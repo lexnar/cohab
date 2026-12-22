@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { registerBlankTag } from "@/app/tag-actions";
+import { inApp, tagAddress } from "@/lib/in-app";
 
 type NDEFWriter = { write: (msg: { records: { recordType: string; data: string }[] }, opts?: { signal?: AbortSignal; overwrite?: boolean }) => Promise<void> };
 const canWrite = () => typeof window !== "undefined" && "NDEFReader" in window && window.isSecureContext;
@@ -42,7 +43,7 @@ export function TagWriter() {
     setMode("one");
     setMsg("Hold your phone to the sticker…");
     try {
-      await write(`${location.origin}/tag/${id}`, ctl.signal);
+      await write(tagAddress(`${location.origin}/tag/${id}`), ctl.signal);
       navigator.vibrate?.(60);
       const r = await registerBlankTag(id);
       if ("error" in r) {
@@ -67,7 +68,7 @@ export function TagWriter() {
       const id = crypto.randomUUID();
       setMsg(n ? `${n} written. Hold the next sticker…` : "Hold the first sticker to your phone…");
       try {
-        await write(`${location.origin}/tag/${id}`, ctl.signal);
+        await write(tagAddress(`${location.origin}/tag/${id}`), ctl.signal);
         const r = await registerBlankTag(id);
         if ("error" in r) {
           setMsg(r.error);
@@ -118,6 +119,7 @@ export function TagWriter() {
           {msg}
         </span>
       )}
+      <span className="muted small">{inApp() ? "Written for the CoHab app: a tap opens it straight away." : "Tip: write tags from the CoHab app and a tap opens with no \u201cOpen link?\u201d step."}</span>
     </div>
   );
 }

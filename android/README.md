@@ -1,0 +1,15 @@
+# CoHab for Android
+
+A Trusted Web Activity: the app opens cohabapp.vercel.app full screen in Chrome, so sign-in,
+notifications and updates all come from the website. It adds what a browser can't:
+
+- `cohab://…` addresses (NFC tags written from inside the app open with one tap; Android 17
+  asks "Open link?" for web-link tags).
+- CoHab links from anywhere open in the app.
+
+Build (no Gradle): `SDK=<sdk folder> LIBS=<androidx libs folder> bash android/build.sh`.
+The SDK folder holds `bt/<build-tools>` and `pf/android-34` from dl.google.com; LIBS holds
+androidx browser 1.8.0 and its dependencies from Google's Maven (see build.sh).
+The signing key is `android/keys/cohab.jks`, kept out of git (Alex keeps a copy; keep it: updates must be signed with the same key,
+and its fingerprint is in `public/.well-known/assetlinks.json`). Copy the built APK to
+`public/download/CoHab.apk` so phones can download it from Settings.

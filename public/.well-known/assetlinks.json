@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.cohab.twa",
+      "sha256_cert_fingerprints": ["CE:6D:B9:A4:41:B1:4E:38:BC:0F:31:FD:61:18:FE:2D:84:BD:E5:70:40:FA:85:C6:40:00:4C:F6:79:62:5E:E6"]
+    }
+  }
+]

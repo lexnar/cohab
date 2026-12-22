@@ -1,3 +1,4 @@
+import { InAppNote } from "@/components/in-app-note";
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/lexend";
 import "@fontsource/caveat/500.css";
@@ -38,7 +39,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const { me } = supabaseConfigured ? await loadMe() : { me: null };
   return (
     <html lang="en" data-color={themeOf(me?.color).v} data-theme={me?.mode && me.mode !== "auto" ? me.mode : undefined} data-big={me?.big_text ? "true" : "false"}>
-      <body>{children}</body>
+      <body>
+        <InAppNote />
+        {children}
+      </body>
     </html>
   );
 }
