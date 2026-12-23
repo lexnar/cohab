@@ -13,3 +13,9 @@ androidx browser 1.8.0 and its dependencies from Google's Maven (see build.sh).
 The signing key is `android/keys/cohab.jks`, kept out of git (Alex keeps a copy; keep it: updates must be signed with the same key,
 and its fingerprint is in `public/.well-known/assetlinks.json`). Copy the built APK to
 `public/download/CoHab.apk` so phones can download it from Settings.
+
+## Releasing a new app version
+
+Bump the version in three places together: `versionCode` in AndroidManifest.xml, `VERSION` in
+Launch.java, and `LATEST_APP` in lib/app-version.ts. Build with the same signing key, copy the APK
+to public/download/CoHab.apk, and push. Phones on an older app then see "New app version available".
