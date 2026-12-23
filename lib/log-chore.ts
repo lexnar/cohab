@@ -4,7 +4,7 @@ import { earnedCredits } from "@/lib/value";
 
 type Member = { id: string };
 
-export type Logged = { c: ChoreState; doneId: string | null; opened: number; already: boolean; took?: number; timing?: boolean };
+export type Logged = { c: ChoreState; doneId: string | null; opened: number; already: boolean; took?: number; timing?: boolean; countdown?: { ends_at: string; label: string } | null };
 
 // Log one chore as done by this person. Shared by the Done button and by NFC tag taps.
 // `fromTap` guards against a tag read twice in a row: a second tap within two minutes
@@ -57,5 +57,23 @@ export async function logChore(
   await supabase.from("flags").delete().eq("chore_id", c.id);
   const after = await loadNotesFor(homeId, userId);
   const opened = after.ready.filter((id) => !before.ready.includes(id)).length;
-  return { c, doneId: done?.id ?? null, opened, already: false };
+  const countdown = done?.id ? await startCountdown(supabase, { homeId, userId, choreId: c.id, completionId: done.id }) : null;
+  return { c, doneId: done?.id ?? null, opened, already: false, countdown };
+}
+
+// If this chore runs a countdown (the washer), start it; and clear the one this chore follows
+// (moving clothes to the dryer ends the washer's). Quietly does nothing before 0020 is run.
+async function startCountdown(
+  supabase: SupabaseClient,
+  { homeId, userId, choreId, completionId }: { homeId: string; userId: string; choreId: string; completionId: string },
+): Promise<{ ends_at: string; label: string } | null> {
+  const now = new Date();
+  await supabase.from("countdowns").update({ cleared_at: now.toISOString() }).eq("home_id", homeId).eq("then_chore_id", choreId).is("cleared_at", null);
+  const { data: t, error } = await supabase.from("chores").select("name, timer_minutes, timer_label, then_chore_id").eq("id", choreId).maybeSingle();
+  if (error || !t?.timer_minutes) return null;
+  await supabase.from("countdowns").update({ cleared_at: now.toISOString() }).eq("home_id", homeId).eq("chore_id", choreId).is("cleared_at", null);
+  const ends_at = new Date(now.getTime() + t.timer_minutes * 60_000).toISOString();
+  const label = t.timer_label || t.name;
+  const { error: e2 } = await supabase.from("countdowns").insert({ home_id: homeId, chore_id: choreId, completion_id: completionId, label, started_by: userId, ends_at, then_chore_id: t.then_chore_id });
+  return e2 ? null : { ends_at, label };
 }

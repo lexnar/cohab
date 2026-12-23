@@ -2,6 +2,7 @@ import { DisplayPair } from "@/components/pair";
 import Link from "next/link";
 import { Suspense } from "react";
 import { TodayCard } from "@/components/today";
+import { DoneToday } from "@/components/done-today";
 import { BoardOnHome } from "@/components/board-home";
 import { createHome } from "./actions";
 import { ChoreCard, FewThenFold, MustDosCovered } from "@/components/chores";
@@ -50,8 +51,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </Link>
       </div>
 
-      <div className="dash">
-        <section className="stack dash-now" aria-label="Now">
+      {(notes.ready.length > 0 || (pendingFrom && notes.next) || billsSoon.length > 0 || bills.some((b) => b.deadline && !b.archived && daysUntil(b.deadline) <= 21)) && (
+        <div className="headsup" aria-label="Heads up">
           {notes.ready.length > 0 && (
             <Link href="/notes" className="banner warm">
               <MailIcon />
@@ -85,6 +86,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             </Link>
           )}
 
+        </div>
+      )}
+
+      <div className="dash">
+        <section className="stack dash-now" aria-label="Must-dos">
           <MustDoGroups groups={groupMustDos(house.mustDo, pets)} back="/" />
           {house.mustDo.length === 0 && <MustDosCovered any={anyObligations} />}
           <Link href="/catchup" className="link small" style={{ alignSelf: "flex-start" }}>
@@ -111,21 +117,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           )}
         </section>
 
-        <section className="stack dash-side" aria-label="Together">
-          <Suspense fallback={null}>
-            <BoardOnHome homeId={home.id} />
-          </Suspense>
+        <section className="stack dash-side" aria-label="Today">
           <Suspense fallback={null}>
             <TodayCard homeId={home.id} />
           </Suspense>
-          <div className="card">
-            <div className="row between">
-              <h2>Together this week</h2>
-              <span className="muted small">{members.length === 1 ? "Just you so far" : members.map((m) => m.display_name || "someone").join(" + ")}</span>
-            </div>
-            <p style={{ fontSize: "1.6em", fontWeight: 700 }}>{house.together}</p>
-            <p className="muted small">Everything either of you did counts here. Must-dos too.</p>
-          </div>
+          <Suspense fallback={<div className="card"><h2>Done today</h2></div>}>
+            <DoneToday homeId={home.id} meId={user.id} members={members} together={house.together} />
+          </Suspense>
           {me?.show_streak && (house.streak.days > 0 || house.streak.keepAlive) && (
             <div className="card">
               {house.streak.keepAlive && !house.streak.todayDone ? (
@@ -140,6 +138,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               )}
             </div>
           )}
+          <Suspense fallback={null}>
+            <BoardOnHome homeId={home.id} />
+          </Suspense>
           {others.length === 0 && (
             <div className="card">
               <h2>Invite your people</h2>
@@ -148,18 +149,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               </p>
             </div>
           )}
-          <Link href="/house" className="card line" style={{ textDecoration: "none", color: "inherit" }}>
-            <h2>House</h2>
-            <p className="muted small">Chores by room, and where help matters most</p>
-          </Link>
-          <Link href="/notes/new" className="card line" style={{ textDecoration: "none", color: "inherit" }}>
-            <h2>Leave a note</h2>
-            <p className="muted small">Writing, a drawing, a photo or a coupon</p>
-          </Link>
-          <Link href="/tune" className="card line" style={{ textDecoration: "none", color: "inherit" }}>
-            <h2>Tune values</h2>
-            <p className="muted small">Rate chores together, a few at a time</p>
-          </Link>
+          <div className="shortcuts small">
+            <Link href="/notes/new" className="link">Leave a note</Link>
+            <Link href="/tune" className="link">Tune values</Link>
+          </div>
         </section>
       </div>
     </Shell>

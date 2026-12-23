@@ -7,6 +7,7 @@ import { aboutChores, loadHouse, loadMe, loadNotesFor, nameOf } from "@/lib/home
 import { safeNext } from "@/lib/safe";
 import { Submit } from "@/components/client";
 import { setMinutes, startTimer } from "../timing-actions";
+import { nudgeCountdown } from "../countdown-actions";
 import { createClient } from "@/lib/supabase/server";
 import { fmtMinutes } from "@/lib/insights";
 
@@ -33,6 +34,9 @@ export default async function DonePage({ searchParams }: { searchParams: Promise
   const canTime = Boolean(sp.d && !sp.already && !noTiming && row && row.user_id === user.id);
   const took = Number(sp.took ?? row?.minutes ?? 0);
   const running = Boolean(row?.timer_started_at);
+  const { data: cd } = sp.d
+    ? await supabase.from("countdowns").select("id, label, ends_at, cleared_at, then_chore_id").eq("completion_id", sp.d).maybeSingle()
+    : { data: null };
   const here = `/done?${new URLSearchParams(Object.entries(sp).filter(([k, v]) => v != null && k !== "took" && k !== "timing") as [string, string][])}`;
 
   return (
@@ -53,6 +57,22 @@ export default async function DonePage({ searchParams }: { searchParams: Promise
         </span>
       </div>
 
+      {cd && !cd.cleared_at && (
+        <section className="card stack" style={{ gap: 8 }}>
+          <h2 style={{ margin: 0 }}>{cd.label} started</h2>
+          <p style={{ margin: 0 }}>
+            Done around <strong>{new Date(cd.ends_at).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })}</strong>. You&rsquo;ll both get a nudge when it&rsquo;s done, and it shows at the top of every screen until then.
+          </p>
+          <div className="row wrap" style={{ gap: 6 }}>
+            <span className="small muted">This load:</span>
+            {[-10, -5, 5, 10].map((m) => (
+              <form key={m} action={nudgeCountdown.bind(null, cd.id, m, here)}>
+                <Submit className="btn small outline">{m > 0 ? `+${m}` : m} min</Submit>
+              </form>
+            ))}
+          </div>
+        </section>
+      )}
       {canTime && took > 0 && !running && <p className="banner quiet">Took {fmtMinutes(took)}. Saved, so CoHab learns how long this really takes.</p>}
       {canTime && running && (
         <p className="banner quiet">

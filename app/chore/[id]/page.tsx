@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { everyWords, fmtMinutes, learn, SIZE_WORD, type Entry } from "@/lib/insights";
 import { applyLearnedEvery, applyLearnedSize } from "../../timing-actions";
 import { mergeChore } from "../../tag-actions";
+import { setChoreTimer } from "../../countdown-actions";
 import { Back, Shell } from "@/components/shell";
 import { loadHouse, loadMe, nameOf, roomLabel } from "@/lib/home";
 import { INTERVALS } from "@/lib/template";
@@ -30,6 +31,7 @@ export default async function ChorePage({ params, searchParams }: { params: Prom
   const db = await createClient();
   const { data: logRows, error: logErr } = await db.from("completions").select("done_at, minutes").eq("chore_id", c.id).order("done_at", { ascending: false }).limit(300);
   const know = !logErr && logRows ? learn(logRows as Entry[], c.every_days, c.level) : null;
+  const { data: tset, error: tErr } = await db.from("chores").select("timer_minutes, timer_label, then_chore_id").eq("id", c.id).maybeSingle();
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host") ?? "cohabapp.vercel.app"}`;
 
@@ -183,6 +185,40 @@ export default async function ChorePage({ params, searchParams }: { params: Prom
         <Link href={`/tune/${c.id}`} className="btn outline">
           You see this one differently. Talk it over
         </Link>
+      )}
+
+      {!tErr && (
+        <details className="card" open={Boolean(tset?.timer_minutes)}>
+          <summary>
+            <h2>Countdown{tset?.timer_minutes ? `: ${tset.timer_minutes} min` : ""}</h2>
+          </summary>
+          <form action={setChoreTimer.bind(null, c.id)} className="stack" style={{ gap: 10, marginTop: 10 }}>
+            <span className="small muted">For things that run on their own, like the washer. Logging this starts a countdown both of you can see; when it runs out, you both get a nudge with the next step.</span>
+            <label className="stack" style={{ gap: 4 }}>
+              <span>How many minutes</span>
+              <input className="field" type="number" name="minutes" min={1} max={600} defaultValue={tset?.timer_minutes ?? ""} placeholder="e.g. 55 (leave empty for no countdown)" />
+            </label>
+            <label className="stack" style={{ gap: 4 }}>
+              <span>Call it</span>
+              <input className="field" name="label" maxLength={40} defaultValue={tset?.timer_label ?? ""} placeholder="Washer" />
+            </label>
+            <label className="stack" style={{ gap: 4 }}>
+              <span>What comes next</span>
+              <select className="field" name="then" defaultValue={tset?.then_chore_id ?? ""}>
+                <option value="">Nothing</option>
+                {house.chores
+                  .filter((x) => x.id !== c.id)
+                  .sort((a, b) => a.name.localeCompare(b.name))
+                  .map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <Submit className="btn" pendingText="Saving…">Save countdown</Submit>
+          </form>
+        </details>
       )}
 
       <details className="card">
