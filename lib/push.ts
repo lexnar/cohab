@@ -4,7 +4,7 @@ import webpush from "web-push";
 // VAPID_PRIVATE_KEY in the environment; without them, nothing is sent and nothing breaks.
 
 export type Target = { endpoint: string; p256dh: string; auth: string };
-export type Payload = { title: string; body: string; url?: string; tag?: string };
+export type Payload = { title: string; body: string; url?: string; tag?: string; silent?: boolean; close?: boolean; sticky?: boolean };
 
 export const vapidPublicKey = process.env.VAPID_PUBLIC_KEY ?? "";
 const privateKey = process.env.VAPID_PRIVATE_KEY ?? "";

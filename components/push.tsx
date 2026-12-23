@@ -1,5 +1,7 @@
 "use client";
 
+import { inApp } from "@/lib/in-app";
+
 import { useEffect, useState } from "react";
 import { removePushSubscription, savePushSubscription, sendTestPush } from "@/app/actions";
 
@@ -20,6 +22,11 @@ const b64ToBytes = (b64: string) => {
 };
 
 function deviceName() {
+  // "(app)" marks the CoHab Android app, which shows its own live countdowns.
+  return baseName() + (inApp() ? " (app)" : "");
+}
+
+function baseName() {
   const ua = navigator.userAgent;
   if (/ipad/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "iPad";
   if (/iphone/i.test(ua)) return "iPhone";

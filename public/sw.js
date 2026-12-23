@@ -10,13 +10,23 @@ self.addEventListener("push", (event) => {
   } catch {
     data = { title: "CoHab", body: event.data ? event.data.text() : "" };
   }
+  // { close: true, tag }: take that notification away (a countdown finished early or moved on).
+  if (data.close) {
+    event.waitUntil(
+      self.registration.getNotifications({ tag: data.tag }).then((list) => list.forEach((n) => n.close())),
+    );
+    return;
+  }
   event.waitUntil(
     self.registration.showNotification(data.title || "CoHab", {
       body: data.body || "",
       icon: "/icon-v2.png",
       badge: "/badge.png",
       tag: data.tag || undefined,
-      renotify: Boolean(data.tag),
+      // Quiet updates (a load started) don't buzz; the "done" one does.
+      renotify: Boolean(data.tag) && !data.silent,
+      silent: Boolean(data.silent),
+      requireInteraction: Boolean(data.sticky),
       data: { url: data.url || "/" },
     }),
   );

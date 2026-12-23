@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { after } from "next/server";
+import { countdownPush } from "@/lib/countdown-push";
 import { loadHouse, loadNotesFor, type ChoreState } from "@/lib/home";
 import { earnedCredits } from "@/lib/value";
 
@@ -57,7 +59,7 @@ export async function logChore(
   await supabase.from("flags").delete().eq("chore_id", c.id);
   const after = await loadNotesFor(homeId, userId);
   const opened = after.ready.filter((id) => !before.ready.includes(id)).length;
-  const countdown = done?.id ? await startCountdown(supabase, { homeId, userId, choreId: c.id, completionId: done.id }) : null;
+  const countdown = done?.id ? await startCountdown(supabase, { homeId, userId, choreId: c.id, completionId: done.id, fromTap }) : null;
   return { c, doneId: done?.id ?? null, opened, already: false, countdown };
 }
 
@@ -65,15 +67,27 @@ export async function logChore(
 // (moving clothes to the dryer ends the washer's). Quietly does nothing before 0020 is run.
 async function startCountdown(
   supabase: SupabaseClient,
-  { homeId, userId, choreId, completionId }: { homeId: string; userId: string; choreId: string; completionId: string },
+  { homeId, userId, choreId, completionId, fromTap }: { homeId: string; userId: string; choreId: string; completionId: string; fromTap?: boolean },
 ): Promise<{ ends_at: string; label: string } | null> {
-  const now = new Date();
-  await supabase.from("countdowns").update({ cleared_at: now.toISOString() }).eq("home_id", homeId).eq("then_chore_id", choreId).is("cleared_at", null);
+  const now = new Date().toISOString();
+  const { data: ended } = await supabase.from("countdowns").update({ cleared_at: now }).eq("home_id", homeId).eq("then_chore_id", choreId).is("cleared_at", null).select("id");
   const { data: t, error } = await supabase.from("chores").select("name, timer_minutes, timer_label, then_chore_id").eq("id", choreId).maybeSingle();
-  if (error || !t?.timer_minutes) return null;
-  await supabase.from("countdowns").update({ cleared_at: now.toISOString() }).eq("home_id", homeId).eq("chore_id", choreId).is("cleared_at", null);
-  const ends_at = new Date(now.getTime() + t.timer_minutes * 60_000).toISOString();
-  const label = t.timer_label || t.name;
-  const { error: e2 } = await supabase.from("countdowns").insert({ home_id: homeId, chore_id: choreId, completion_id: completionId, label, started_by: userId, ends_at, then_chore_id: t.then_chore_id });
-  return e2 ? null : { ends_at, label };
+  const closing = [...(ended ?? []).map((r) => r.id as string)];
+  let started: { id: string; ends_at: string; label: string } | null = null;
+  if (!error && t?.timer_minutes) {
+    const { data: again } = await supabase.from("countdowns").update({ cleared_at: now }).eq("home_id", homeId).eq("chore_id", choreId).is("cleared_at", null).select("id");
+    closing.push(...(again ?? []).map((r) => r.id as string));
+    const ends_at = new Date(Date.now() + t.timer_minutes * 60_000).toISOString();
+    const label = t.timer_label || t.name;
+    const { data: row } = await supabase.from("countdowns").insert({ home_id: homeId, chore_id: choreId, completion_id: completionId, label, started_by: userId, ends_at, then_chore_id: t.then_chore_id }).select("id").single();
+    if (row) started = { id: row.id, ends_at, label };
+  }
+  // Notifications go out after the page is sent, so a tap never waits on them.
+  if (closing.length || started) {
+    after(async () => {
+      for (const id of closing) await countdownPush(id, "close");
+      if (started) await countdownPush(started.id, "start", { fromTap });
+    });
+  }
+  return started ? { ends_at: started.ends_at, label: started.label } : null;
 }

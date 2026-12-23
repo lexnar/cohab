@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { loadHouse, loadMe, loadNotesFor } from "@/lib/home";
 import { logChore } from "@/lib/log-chore";
+import { countdownPush } from "@/lib/countdown-push";
 import { createClient } from "@/lib/supabase/server";
 import { STARTER_CHORES, TEMPLATES } from "@/lib/template";
 import { earnedCredits } from "@/lib/value";
@@ -110,6 +111,9 @@ export async function completeMany(ids: string[], back: string) {
 
 export async function undoCompletion(id: string, back: string) {
   const { supabase } = await ctx();
+  // A countdown this started goes with it, so take its notification down too.
+  const { data: cds } = await supabase.from("countdowns").select("id").eq("completion_id", id);
+  for (const c of cds ?? []) await countdownPush(c.id, "close");
   await supabase.from("completions").delete().eq("id", id);
   refresh();
   redirect(back);

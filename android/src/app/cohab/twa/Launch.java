@@ -3,6 +3,8 @@ package app.cohab.twa;
 import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.net.Uri;
 import android.os.Bundle;
 import androidx.browser.customtabs.CustomTabColorSchemeParams;
@@ -22,6 +24,19 @@ public class Launch extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        // Android 13+: ask once to show notifications (for countdowns), then carry on.
+        if (Build.VERSION.SDK_INT >= 33 && b == null && Intent.ACTION_MAIN.equals(getIntent().getAction())
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED
+                && !getSharedPreferences("cohab", MODE_PRIVATE).getBoolean("asked_notify", false)) {
+            getSharedPreferences("cohab", MODE_PRIVATE).edit().putBoolean("asked_notify", true).apply();
+            requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 7);
+            return;
+        }
+        open(getIntent());
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
         open(getIntent());
     }
 
@@ -46,6 +61,7 @@ public class Launch extends Activity {
 
     private void open(Intent intent) {
         final Uri url = target(intent);
+        watchForCountdown(intent);
         String chrome = CustomTabsClient.getPackageName(this, Arrays.asList("com.android.chrome", "com.chrome.beta", "com.chrome.dev"), true);
         if (chrome == null) chrome = CustomTabsClient.getPackageName(this, null);
         if (chrome == null) {
@@ -61,6 +77,20 @@ public class Launch extends Activity {
         if (!CustomTabsClient.bindCustomTabsService(this, chrome, conn)) {
             startActivity(new Intent(Intent.ACTION_VIEW, url).setPackage(chrome));
             finish();
+        }
+    }
+
+    // A tag tap (cohab://tap/…, tag/…, t/…) may start a countdown: look for it in the background.
+    private void watchForCountdown(Intent intent) {
+        Uri d = intent == null ? null : intent.getData();
+        if (d == null || !"cohab".equals(d.getScheme())) return;
+        String kind = d.getHost();
+        String path = d.getPath() == null ? "" : d.getPath().replace("/", "");
+        if (kind == null || path.isEmpty() || !(kind.equals("tap") || kind.equals("tag") || kind.equals("t"))) return;
+        try {
+            startService(new Intent(this, CountdownService.class).putExtra("kind", kind).putExtra("id", path));
+        } catch (Exception ignored) {
+            // Background start not allowed right now: the countdown still shows in CoHab.
         }
     }
 

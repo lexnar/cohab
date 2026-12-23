@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { countdownPush } from "@/lib/countdown-push";
 import { loadMe } from "@/lib/home";
 import { createClient } from "@/lib/supabase/server";
 
@@ -16,6 +18,7 @@ const done = () => revalidatePath("/", "layout");
 export async function clearCountdown(id: string) {
   const { home, supabase } = await me();
   await supabase.from("countdowns").update({ cleared_at: new Date().toISOString() }).eq("id", id).eq("home_id", home.id);
+  after(() => countdownPush(id, "close"));
   done();
 }
 
@@ -26,6 +29,7 @@ export async function nudgeCountdown(id: string, minutes: number, back: string) 
   if (c) {
     const ends = new Date(Math.max(Date.now() + 60_000, Date.parse(c.ends_at) + minutes * 60_000)).toISOString();
     await supabase.from("countdowns").update({ ends_at: ends, notified_at: null }).eq("id", id);
+    after(() => countdownPush(id, "start"));
     done();
   }
   redirect(back.startsWith("/") ? back : "/");
