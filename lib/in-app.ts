@@ -1,11 +1,37 @@
 // Whether CoHab is running inside its Android app (the Trusted Web Activity). The app opens the
 // site with ?from=app, and Chrome passes android-app://app.cohab.twa as the referrer.
 const KEY = "cohab-in-app";
+const SESSION = "cohab-app-session";
+const VERSION = "cohab-app-version";
+
+// True only while this page is inside the app itself (Chrome shares storage with the app, so the
+// remembered flag alone can't tell a Chrome tab from the app).
+export function inAppNow() {
+  try {
+    return sessionStorage.getItem(SESSION) === "1" || document.referrer.startsWith("android-app://app.cohab.twa");
+  } catch {
+    return false;
+  }
+}
+
+// The installed app's version. Apps before 3 didn't say, so they count as 1.
+export function appVersion() {
+  try {
+    return Number(localStorage.getItem(VERSION)) || 1;
+  } catch {
+    return 1;
+  }
+}
 
 export function noteIfInApp() {
   try {
     const fromApp = new URLSearchParams(location.search).get("from") === "app" || document.referrer.startsWith("android-app://app.cohab.twa");
-    if (fromApp) localStorage.setItem(KEY, "1");
+    if (fromApp) {
+      localStorage.setItem(KEY, "1");
+      sessionStorage.setItem(SESSION, "1");
+      const v = Number(new URLSearchParams(location.search).get("v"));
+      if (v > 0) localStorage.setItem(VERSION, String(v));
+    }
   } catch {
     // Storage blocked: treat as the browser.
   }

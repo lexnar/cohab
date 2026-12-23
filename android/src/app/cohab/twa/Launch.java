@@ -19,6 +19,8 @@ import java.util.Arrays;
 // cohab:// addresses, so NFC tags written that way open with one tap, no "Open link?" prompt.
 public class Launch extends Activity {
     static final String SITE = "https://cohabapp.vercel.app";
+    // Keep in step with versionCode in AndroidManifest.xml and LATEST_APP in lib/app-version.ts.
+    static final int VERSION = 3;
     private CustomTabsServiceConnection conn;
     boolean launched;
 
@@ -49,11 +51,11 @@ public class Launch extends Activity {
     // cohab://tag/123 -> https://cohabapp.vercel.app/tag/123 (only CoHab's own site, ever).
     static Uri target(Intent i) {
         Uri d = i == null ? null : i.getData();
-        if (d == null) return Uri.parse(SITE + "/?from=app");
+        if (d == null) return Uri.parse(SITE + "/?from=app&v=" + VERSION);
         if ("cohab".equals(d.getScheme())) {
             String rest = (d.getHost() == null ? "" : "/" + d.getHost()) + (d.getEncodedPath() == null ? "" : d.getEncodedPath());
             String q = d.getEncodedQuery();
-            return Uri.parse(SITE + rest + (q == null ? "" : "?" + q));
+            return Uri.parse(SITE + rest + "?" + (q == null ? "" : q + "&") + "from=app&v=" + VERSION);
         }
         if ("https".equals(d.getScheme()) && "cohabapp.vercel.app".equals(d.getHost())) return d;
         return Uri.parse(SITE);
