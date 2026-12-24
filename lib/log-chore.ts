@@ -70,7 +70,10 @@ async function startCountdown(
   { homeId, userId, choreId, completionId, fromTap }: { homeId: string; userId: string; choreId: string; completionId: string; fromTap?: boolean },
 ): Promise<{ ends_at: string; label: string } | null> {
   const now = new Date().toISOString();
-  const { data: ended } = await supabase.from("countdowns").update({ cleared_at: now }).eq("home_id", homeId).eq("then_chore_id", choreId).is("cleared_at", null).select("id");
+  // Moving a finished load along (washer -> dryer) clears the step before it. If that step still
+  // has a while to go, it's a different load (a new wash while the dryer runs), so it stays up.
+  const nearlyDone = new Date(Date.now() + 10 * 60_000).toISOString();
+  const { data: ended } = await supabase.from("countdowns").update({ cleared_at: now }).eq("home_id", homeId).eq("then_chore_id", choreId).is("cleared_at", null).lte("ends_at", nearlyDone).select("id");
   const { data: t, error } = await supabase.from("chores").select("name, timer_minutes, timer_label, then_chore_id").eq("id", choreId).maybeSingle();
   const closing = [...(ended ?? []).map((r) => r.id as string)];
   let started: { id: string; ends_at: string; label: string } | null = null;
