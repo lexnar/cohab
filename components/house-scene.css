@@ -51,6 +51,24 @@
 .hsc-bob{animation:hsc-bob 0.4s ease-in-out infinite}
 @keyframes hsc-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-0.5px)}}
 @media (prefers-reduced-motion: reduce){.hsc-move,.hsc-gait,.hsc-sit,.hsc-sleep,.hsc-still,.hsc-fa,.hsc-fb,.hsc-bob{animation:none}.hsc-gait,.hsc-sleep,.hsc-still{opacity:0}.hsc-sit{opacity:1}}
+.hsy-move{animation:hsy-move 34s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes hsy-move{0.00%{transform:translateX(0px) scaleX(1)}40.00%{transform:translateX(0px) scaleX(1)}40.00%{transform:translateX(0px) scaleX(1)}44.00%{transform:translateX(0px) scaleX(1)}44.00%{transform:translateX(0px) scaleX(1)}56.00%{transform:translateX(150px) scaleX(1)}56.00%{transform:translateX(150px) scaleX(1)}80.00%{transform:translateX(150px) scaleX(1)}80.02%{transform:translateX(150px) scaleX(-1)}92.00%{transform:translateX(0px) scaleX(-1)}92.00%{transform:translateX(0px) scaleX(-1)}96.00%{transform:translateX(0px) scaleX(-1)}96.02%{transform:translateX(0px) scaleX(1)}100.00%{transform:translateX(0px) scaleX(1)}}
+.hsy-gait{opacity:0;animation:hsy-gait 34s linear infinite}
+@keyframes hsy-gait{0%{opacity:0}43.99%{opacity:0}44.00%{opacity:1}56.00%{opacity:1}56.01%{opacity:0}79.99%{opacity:0}80.00%{opacity:1}92.00%{opacity:1}92.01%{opacity:0}100%{opacity:0}}
+.hsy-sit{opacity:1;animation:hsy-sit 34s linear infinite}
+@keyframes hsy-sit{0%{opacity:0}55.99%{opacity:0}56.00%{opacity:1}80.00%{opacity:1}80.01%{opacity:0}100%{opacity:0}}
+.hsy-sleep{opacity:0;animation:hsy-sleep 34s linear infinite,hsy-breathe 3.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}
+@keyframes hsy-sleep{0%{opacity:0}0.00%{opacity:0}0.00%{opacity:1}40.00%{opacity:1}40.01%{opacity:0}95.99%{opacity:0}96.00%{opacity:1}100.00%{opacity:1}100.00%{opacity:0}100%{opacity:1}}
+.hsy-still{opacity:0;animation:hsy-still 34s linear infinite}
+@keyframes hsy-still{0%{opacity:0}39.99%{opacity:0}40.00%{opacity:1}44.00%{opacity:1}44.01%{opacity:0}91.99%{opacity:0}92.00%{opacity:1}96.00%{opacity:1}96.01%{opacity:0}100%{opacity:0}}
+@keyframes hsy-breathe{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.035)}}
+.hsy-fa{animation:hsy-fa 0.4s steps(1) infinite}
+.hsy-fb{animation:hsy-fb 0.4s steps(1) infinite}
+@keyframes hsy-fa{0%{opacity:1}50%{opacity:0}}
+@keyframes hsy-fb{0%{opacity:0}50%{opacity:1}}
+.hsy-bob{animation:hsy-bob 0.4s ease-in-out infinite}
+@keyframes hsy-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-0.5px)}}
+@media (prefers-reduced-motion: reduce){.hsy-move,.hsy-gait,.hsy-sit,.hsy-sleep,.hsy-still,.hsy-fa,.hsy-fb,.hsy-bob{animation:none}.hsy-gait,.hsy-sleep,.hsy-still{opacity:0}.hsy-sit{opacity:1}}
 .hsb-move{animation:hsb-move 36s linear infinite;transform-box:fill-box;transform-origin:center}
 @keyframes hsb-move{0.00%{transform:translateX(0px) scaleX(1)}25.00%{transform:translateX(0px) scaleX(1)}25.00%{transform:translateX(0px) scaleX(1)}38.00%{transform:translateX(108px) scaleX(1)}38.00%{transform:translateX(108px) scaleX(1)}80.00%{transform:translateX(108px) scaleX(1)}80.00%{transform:translateX(108px) scaleX(1)}85.00%{transform:translateX(108px) scaleX(1)}85.02%{transform:translateX(108px) scaleX(-1)}97.00%{transform:translateX(0px) scaleX(-1)}97.02%{transform:translateX(0px) scaleX(1)}100.00%{transform:translateX(0px) scaleX(1)}}
 .hsb-gait{opacity:0;animation:hsb-gait 36s linear infinite}

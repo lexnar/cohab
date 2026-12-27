@@ -99,6 +99,7 @@ export function HouseSceneView({ spots, pets, washer }: { spots: SceneSpot[]; pe
             <rect className="hs-hit" x={s.x} y={s.y} width={s.w} height={s.h} rx="10" />
           </a>
         ))}
+        {petGroup("yittle")}
         {petGroup("bobbit")}
         {petGroup("patch")}
         {petGroup("prophet")}
