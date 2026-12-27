@@ -1,3 +1,4 @@
+import { VERSION } from "@/lib/version";
 import Link from "next/link";
 import { loadMe, loadNotesFor } from "@/lib/home";
 import { InstallPrompt, RefreshOnFocus, TweakButton } from "./client";
@@ -27,6 +28,7 @@ export async function Shell({ active, wide, children }: { active: Tab; wide?: bo
   );
   return (
     <div className="app">
+      {VERSION.test && <div className="testbuild">Test build</div>}
       <nav className="nav" aria-label="Main">
         <span className="brand" aria-hidden>
           {/* eslint-disable-next-line @next/next/no-img-element */}

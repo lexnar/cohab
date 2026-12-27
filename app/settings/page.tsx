@@ -13,6 +13,9 @@ import { Shell } from "@/components/shell";
 import { vapidPublicKey } from "@/lib/push";
 import { createClient } from "@/lib/supabase/server";
 import { loadMe } from "@/lib/home";
+import { cookies } from "next/headers";
+import { BetaToggle } from "@/components/beta-toggle";
+import { VERSION } from "@/lib/version";
 
 export const metadata = { title: "Settings · CoHab" };
 
@@ -195,6 +198,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
       <section className="card stack">
         <h2>This device</h2>
+        <BetaToggle on={(await cookies()).get("cohab-beta")?.value === "1"} />
         <GetAndroidApp />
         <details>
           <summary className="link">Sign in a display</summary>
@@ -204,6 +208,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </details>
         <SharedDisplaySetting me={{ id: me.id, display_name: me.display_name, color: me.color }} members={members.map((m) => ({ id: m.id, display_name: m.display_name, color: m.color }))} />
       </section>
+
+      <p className="muted small" style={{ textAlign: "center" }}>
+        CoHab {VERSION.app} · build {VERSION.commit}
+        {VERSION.test ? " · test build" : ""}
+      </p>
 
       <form action="/auth/signout" method="post">
         <Submit className="link">

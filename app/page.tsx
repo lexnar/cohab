@@ -17,6 +17,8 @@ import { daysUntil, dueLabel, loadBills, money } from "@/lib/bills";
 import { aboutChores, groupMustDos, loadHouse, loadMe, loadNotesFor, loadPets, nameOf } from "@/lib/home";
 import { supabaseConfigured } from "@/lib/supabase/env";
 import { greeting } from "@/lib/time";
+import { cookies } from "next/headers";
+import { HouseScene } from "@/components/house-scene";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +28,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   if (!user) return <Welcome google who={(await searchParams).who} />;
   if (!home) return <Onboarding problem={(await searchParams).setup} />;
 
-  const [house, notes, { pets }, { bills }] = await Promise.all([loadHouse(home.id, user.id, members.length), loadNotesFor(home.id, user.id), loadPets(home.id), loadBills(home.id)]);
+  const beta = (await cookies()).get("cohab-beta")?.value === "1";
+  const [house, notes, { pets, tanks }, { bills }] = await Promise.all([loadHouse(home.id, user.id, members.length), loadNotesFor(home.id, user.id), loadPets(home.id), loadBills(home.id)]);
   // Bills to handle by hand soon (not autopay), shared or mine.
   const billsSoon = bills.filter((b) => !b.archived && !b.autopay && b.next_due && (!b.payer || b.payer === user.id) && daysUntil(b.next_due) <= Math.max(b.remind_days, 3));
   const show = me?.one_at_a_time ? 1 : 4;
@@ -50,6 +53,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           {firstName.slice(0, 1).toUpperCase()}
         </Link>
       </div>
+
+      {beta && <HouseScene homeId={home.id} pets={pets} tanks={tanks} />}
 
       {(notes.ready.length > 0 || (pendingFrom && notes.next) || billsSoon.length > 0 || bills.some((b) => b.deadline && !b.archived && daysUntil(b.deadline) <= 21)) && (
         <div className="headsup" aria-label="Heads up">
