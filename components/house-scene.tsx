@@ -32,7 +32,7 @@ export async function HouseScene({ homeId, pets, tanks }: { homeId: string; pets
   const petLinks: Record<string, { href: string; label: string } | null> = {};
   for (const n of ["prophet", "jude", "patch", "bobbit", "yittle", "kitten", "helly"]) {
     const p = pet(n);
-    petLinks[n] = p ? { href: `/pet/${p.id}`, label: `${p.name}: open their page` } : null;
+    petLinks[n] = p ? { href: `/pet/${p.id}`, label: `${p.name}: quick look` } : null;
   }
 
   return <HouseSceneView spots={spots} pets={petLinks} washer={washer ? { endsAt: washer.ends_at, href: `/chore/${washer.chore_id}` } : null} />;

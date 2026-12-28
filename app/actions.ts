@@ -96,6 +96,14 @@ export async function completeChore(choreId: string, back: string) {
   redirect(`/done?c=${r.c.id}&d=${r.doneId ?? ""}&o=${r.opened}&back=${encodeURIComponent(back)}`);
 }
 
+// Check off one pet task from a quick card, staying where you are (no page change).
+export async function logPetTask(choreId: string) {
+  const { supabase, userId, home, members } = await ctx();
+  const r = await logChore(supabase, { userId, homeId: home.id, members, choreId });
+  refresh();
+  return !!r;
+}
+
 // "All done" for a group of must-dos (the cats' dinner, a room of tanks). Must-dos earn 1 each
 // and aren't part of the game, so this stays on the same screen.
 export async function completeMany(ids: string[], back: string) {

@@ -564,3 +564,21 @@ html[data-cozy="true"] .tweak {
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3), 0 2px 0 color-mix(in srgb, var(--ink) 18%, transparent);
   min-height: 36px; font-size: 1em;
 }
+
+/* Pet quick card: a sheet that grows out of the pet you tapped. */
+.petcard-layer { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; }
+.petcard-shade { position: absolute; inset: 0; background: rgba(12, 14, 20, 0.5); }
+.petcard { position: relative; width: min(480px, 100%); max-height: calc(100dvh - 40px); overflow: auto; background: var(--surface); color: var(--ink); border: 1.5px solid color-mix(in srgb, var(--ink) 45%, transparent); border-radius: 24px 24px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.35); padding-bottom: env(safe-area-inset-bottom); will-change: transform; }
+@media (min-width: 700px) { .petcard-layer { align-items: center; } .petcard { border-radius: 22px 26px 21px 27px / 26px 21px 27px 22px; } }
+.petcard .petportrait { border-radius: 22px 22px 0 0; border: 0; border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 35%, transparent); max-height: 230px; }
+.petcard .nameplate h2 { font-family: "Patrick Hand", var(--font); font-weight: 400; font-size: 2em; line-height: 1; color: #2e241c; margin: 0; }
+.petcard-close { position: absolute; top: 10px; right: 10px; z-index: 2; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid #3a2e25; background: rgba(255, 249, 236, 0.95); color: #2e241c; display: grid; place-items: center; cursor: pointer; }
+.petcard-body { padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.petcard-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.petcard-chips span { font-size: 0.85em; background: var(--accent-soft); color: var(--ink); border-radius: 10px; padding: 2px 9px; }
+.petcard-task { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px 19px 15px 20px / 19px 15px 20px 16px; border: 1.5px solid color-mix(in srgb, var(--ink) 30%, transparent); }
+.petcard-task .name { font-weight: 600; }
+.petcard-task .check { margin-left: auto; flex: none; }
+.petcard-task.done .name { color: var(--muted); }
+.petcard-shared { font-size: 0.92em; color: var(--accent-deep); }
+.petcard-open { align-self: stretch; text-align: center; justify-content: center; margin-top: 4px; }

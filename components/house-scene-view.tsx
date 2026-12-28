@@ -44,7 +44,7 @@ export function HouseSceneView({ spots, pets, washer }: { spots: SceneSpot[]; pe
     const link = pets[name];
     const art = <g dangerouslySetInnerHTML={{ __html: PET_ART[name] }} />;
     return link ? (
-      <a key={name} href={link.href} className="hs-pet" aria-label={link.label}>
+      <a key={name} href={link.href} className="hs-pet" aria-label={link.label} data-petcard={name}>
         <title>{link.label}</title>
         {art}
       </a>

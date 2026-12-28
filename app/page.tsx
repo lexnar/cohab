@@ -19,6 +19,8 @@ import { supabaseConfigured } from "@/lib/supabase/env";
 import { greeting } from "@/lib/time";
 import { cookies } from "next/headers";
 import { HouseScene } from "@/components/house-scene";
+import { PetCards } from "@/components/pet-card";
+import { petCardData } from "@/lib/pet-cards";
 
 export const dynamic = "force-dynamic";
 
@@ -55,6 +57,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       </div>
 
       {beta && <HouseScene homeId={home.id} pets={pets} tanks={tanks} />}
+      {beta && <PetCards data={petCardData(house.chores, pets)} />}
 
       {(notes.ready.length > 0 || (pendingFrom && notes.next) || billsSoon.length > 0 || bills.some((b) => b.deadline && !b.archived && daysUntil(b.deadline) <= 21)) && (
         <div className="headsup" aria-label="Heads up">

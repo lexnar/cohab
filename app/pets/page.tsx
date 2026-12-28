@@ -7,6 +7,8 @@ import { loadHouse, loadMe, loadPets } from "@/lib/home";
 import { lastDoneLabel } from "@/lib/time";
 import { cookies } from "next/headers";
 import { CrewScene, type CrewMember } from "@/components/crew-scene";
+import { PetCards } from "@/components/pet-card";
+import { petCardData } from "@/lib/pet-cards";
 
 export const metadata = { title: "Pets · CoHab" };
 
@@ -91,6 +93,7 @@ export default async function PetsPage() {
           {catMembers.length > 0 && <CrewScene title="The cats" crop={[1785, 376, 460, 384]} members={catMembers} />}
         </div>
       )}
+      {beta && <PetCards data={petCardData(house.chores, pets)} />}
 
       {others.length > 0 && (
       <div className="petgrid">

@@ -39,7 +39,7 @@ export function CrewScene({ title, crop, members }: { title: string; crop: [numb
         const top = m.floor - (m.size * feet) / 2048;
         const center = m.x + m.size / 2;
         return (
-          <Link key={m.key} href={m.href} className="crewpet" aria-label={`${m.name}${m.waiting ? `, ${m.waiting} waiting` : ", all set"}`}>
+          <Link key={m.key} href={m.href} className="crewpet" data-petcard={m.key} aria-label={`${m.name}${m.waiting ? `, ${m.waiting} waiting` : ", all set"}`}>
             <img
               src={`/scene/${m.key}-${m.pose}.webp`}
               alt=""
