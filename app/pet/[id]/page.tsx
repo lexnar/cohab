@@ -7,6 +7,8 @@ import { Back, Shell } from "@/components/shell";
 import { loadHouse, loadMe, loadPets, nameOf } from "@/lib/home";
 import { dayKey, lastDoneLabel, todayKey } from "@/lib/time";
 import { loadSigns } from "@/lib/signs";
+import { cookies } from "next/headers";
+import { PetPortrait, PORTRAITS } from "@/components/crew-scene";
 
 export const metadata = { title: "Pet · CoHab" };
 
@@ -32,9 +34,25 @@ export default async function PetPage({ params, searchParams }: { params: Promis
     return Math.round((new Date(`${dayKey(next)}T12:00:00Z`).getTime() - new Date(`${todayKey()}T12:00:00Z`).getTime()) / 86400000);
   };
 
+  const artKey = pet.name.toLowerCase();
+  const portrait = (await cookies()).get("cohab-beta")?.value === "1" && !!PORTRAITS[artKey];
+  const facts = [pet.species !== "Group" ? pet.species : "", ageText(pet.born)].filter(Boolean).join(" · ");
+
   return (
     <Shell active="pets">
       <Back href={pet.species === "Cat" || pet.species === "Group" ? "/pets/cats" : "/pets"} label={pet.species === "Cat" || pet.species === "Group" ? "The cats" : "Pets"} />
+      {portrait ? (
+        <PetPortrait artKey={artKey}>
+          <h1>{pet.name}</h1>
+          {facts && <span className="np-sub">{facts}</span>}
+          {(pet.spot || pet.bowl) && (
+            <span className="np-chips">
+              {pet.spot && <span>Eats: {pet.spot}</span>}
+              {pet.bowl && <span>Bowl: {pet.bowl}</span>}
+            </span>
+          )}
+        </PetPortrait>
+      ) : (
       <div className="row" style={{ gap: 14 }}>
         <PetPhoto pet={pet} size={88} />
         <div className="stack" style={{ gap: 4 }}>
@@ -44,6 +62,7 @@ export default async function PetPage({ params, searchParams }: { params: Promis
           {pet.bowl && <span className="small muted">Bowl: {pet.bowl}</span>}
         </div>
       </div>
+      )}
 
       {daily.length > 0 && (
         <section className="stack">

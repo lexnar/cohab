@@ -56,3 +56,35 @@ export function CrewScene({ title, crop, members }: { title: string; crop: [numb
     </section>
   );
 }
+
+// Each pet's portrait on their own page: their room, and where they sit in it, large.
+const LIVING: [number, number, number, number] = [1040, 742, 620, 404];
+const CATROOM: [number, number, number, number] = [1785, 376, 460, 384];
+const BEDROOM: [number, number, number, number] = [1040, 330, 720, 400];
+export const PORTRAITS: Record<string, { crop: [number, number, number, number]; x: number; floor: number; size: number }> = {
+  prophet: { crop: LIVING, x: 1300, floor: 1104, size: 360 },
+  jude: { crop: LIVING, x: 1330, floor: 1106, size: 300 },
+  patch: { crop: LIVING, x: 1370, floor: 1104, size: 250 },
+  helly: { crop: CATROOM, x: 1960, floor: 732, size: 210 },
+  bobbit: { crop: CATROOM, x: 1950, floor: 732, size: 216 },
+  yittle: { crop: BEDROOM, x: 1450, floor: 726, size: 236 },
+  kitten: { crop: BEDROOM, x: 1450, floor: 726, size: 230 },
+};
+
+export function PetPortrait({ artKey, children }: { artKey: string; children: React.ReactNode }) {
+  const p = PORTRAITS[artKey];
+  if (!p) return null;
+  const [cx, cy, cw, ch] = p.crop;
+  const feet = FEET[artKey]?.sit ?? 1890;
+  const top = p.floor - (p.size * feet) / 2048;
+  const pct = (v: number, of: number) => `${(v / of) * 100}%`;
+  return (
+    <section className="petportrait" style={{ aspectRatio: `${cw} / ${ch}` }}>
+      <svg viewBox={`${cx} ${cy} ${cw} ${ch}`} preserveAspectRatio="xMidYMid slice" aria-hidden>
+        <image href="/scene/house.webp" x="0" y="0" width="2576" height="1449" />
+      </svg>
+      <img src={`/scene/${artKey}-sit.webp`} alt="" className="crewart" style={{ left: pct(p.x - cx, cw), top: pct(top - cy, ch), width: pct(p.size, cw) }} />
+      <div className="nameplate">{children}</div>
+    </section>
+  );
+}

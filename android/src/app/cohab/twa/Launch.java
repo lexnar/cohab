@@ -8,6 +8,7 @@ import android.os.Build;
 import android.net.Uri;
 import android.os.Bundle;
 import androidx.browser.customtabs.CustomTabColorSchemeParams;
+import androidx.browser.customtabs.CustomTabsIntent;
 import androidx.browser.customtabs.CustomTabsClient;
 import androidx.browser.customtabs.CustomTabsServiceConnection;
 import androidx.browser.customtabs.CustomTabsSession;
@@ -20,7 +21,7 @@ import java.util.Arrays;
 public class Launch extends Activity {
     static final String SITE = "https://cohabapp.vercel.app";
     // Keep in step with versionCode in AndroidManifest.xml and LATEST_APP in lib/app-version.ts.
-    static final int VERSION = 3;
+    static final int VERSION = 4;
     private CustomTabsServiceConnection conn;
     boolean launched;
 
@@ -114,9 +115,14 @@ public class Launch extends Activity {
             host.launched = true;
             client.warmup(0);
             CustomTabsSession session = client.newSession(null);
+            // Android's own bars follow the phone's light or dark mode, so they sit under CoHab's
+            // tab bar without a cream strip in dark mode.
             int bg = 0xFFF3EBD6;
+            int night = 0xFF161B24;
             new TrustedWebActivityIntentBuilder(url)
-                .setDefaultColorSchemeParams(new CustomTabColorSchemeParams.Builder().setToolbarColor(bg).setNavigationBarColor(bg).build())
+                .setColorScheme(CustomTabsIntent.COLOR_SCHEME_SYSTEM)
+                .setDefaultColorSchemeParams(new CustomTabColorSchemeParams.Builder().setToolbarColor(bg).setNavigationBarColor(bg).setNavigationBarDividerColor(bg).build())
+                .setColorSchemeParams(CustomTabsIntent.COLOR_SCHEME_DARK, new CustomTabColorSchemeParams.Builder().setToolbarColor(night).setNavigationBarColor(night).setNavigationBarDividerColor(night).build())
                 .build(session)
                 .launchTrustedWebActivity(host);
             host.finish();
