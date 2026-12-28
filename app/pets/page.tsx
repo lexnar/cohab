@@ -5,6 +5,8 @@ import { PetPhoto, ageText } from "@/components/pets";
 import { Shell } from "@/components/shell";
 import { loadHouse, loadMe, loadPets } from "@/lib/home";
 import { lastDoneLabel } from "@/lib/time";
+import { cookies } from "next/headers";
+import { CrewScene, type CrewMember } from "@/components/crew-scene";
 
 export const metadata = { title: "Pets · CoHab" };
 
@@ -18,6 +20,26 @@ export default async function PetsPage() {
   const individuals = pets.filter((p) => p.species !== "Group");
   const areas = [...new Set(tanks.map((t) => t.area || "Other"))];
   const fedChore = (area: string) => house.chores.find((c) => c.details?.action === "fed" && c.details?.area === area);
+  const beta = (await cookies()).get("cohab-beta")?.value === "1";
+
+  // Where each pet sits in its painted room (painting coordinates), for the beta crew scenes.
+  const SPOTS: Record<string, Omit<CrewMember, "key" | "name" | "href" | "waiting">> = {
+    prophet: { pose: "stand", x: 1118, floor: 1093, size: 230 },
+    jude: { pose: "stand", x: 1372, floor: 1095, size: 168 },
+    helly: { pose: "sit", x: 1858, floor: 622, size: 74 },
+    yittle: { pose: "sit", x: 1977, floor: 533, size: 70 },
+    kitten: { pose: "sit", x: 1856, floor: 719, size: 84 },
+    bobbit: { pose: "sit", x: 1972, floor: 721, size: 86 },
+    patch: { pose: "sleep", x: 2040, floor: 702, size: 92, tagAbove: true },
+  };
+  const member = (key: string): CrewMember | null => {
+    const p = individuals.find((q) => q.name.toLowerCase() === key);
+    return p ? { key, name: p.name, href: `/pet/${p.id}`, waiting: waitingFor(p.id), ...SPOTS[key] } : null;
+  };
+  const dogs = ["prophet", "jude"].map(member).filter((m): m is CrewMember => !!m);
+  const catMembers = ["helly", "yittle", "kitten", "bobbit", "patch"].map(member).filter((m): m is CrewMember => !!m);
+  const drawn = new Set([...dogs, ...catMembers].map((m) => m.key));
+  const others = beta ? individuals.filter((p) => !drawn.has(p.name.toLowerCase())) : individuals;
 
   if (!pets.length && !tanks.length) {
     return (
@@ -63,8 +85,16 @@ export default async function PetsPage() {
         </span>
       </Link>
 
+      {beta && (dogs.length > 0 || catMembers.length > 0) && (
+        <div className="crewscenes">
+          {dogs.length > 0 && <CrewScene title="The dogs" crop={[1040, 742, 620, 404]} members={dogs} />}
+          {catMembers.length > 0 && <CrewScene title="The cats" crop={[1785, 376, 460, 384]} members={catMembers} />}
+        </div>
+      )}
+
+      {others.length > 0 && (
       <div className="petgrid">
-        {individuals.map((p) => {
+        {others.map((p) => {
           const n = waitingFor(p.id);
           return (
             <Link key={p.id} href={`/pet/${p.id}`} className="card line" style={{ alignItems: "center", textAlign: "center", textDecoration: "none", color: "inherit" }}>
@@ -79,6 +109,7 @@ export default async function PetsPage() {
           );
         })}
       </div>
+      )}
 
       {tanks.length > 0 && (
         <section className="stack">
