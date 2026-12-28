@@ -101,6 +101,7 @@ export function HouseSceneView({ spots, pets, washer }: { spots: SceneSpot[]; pe
         ))}
         {petGroup("kitten")}
         {petGroup("yittle")}
+        {petGroup("helly")}
         {petGroup("bobbit")}
         {petGroup("patch")}
         {petGroup("prophet")}
