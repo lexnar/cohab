@@ -4,11 +4,30 @@ import "./house-scene.css";
 import { useEffect, useRef, useState } from "react";
 import { PET_ART } from "./house-scene-art";
 
-export type SceneSpot = { x: number; y: number; w: number; h: number; href: string; label: string };
+export type SceneSpot = { x: number; y: number; w: number; h: number; href: string; label: string; card?: string; status?: { text: string; calm: boolean } };
 
 const WIDE = "500 40 2020 1409"; // the house plus a little yard, for wide screens
 const TALL = "1040 280 1220 1164"; // just the three floors, for phones
 const GLOWS: [number, number, number][] = [[1188, 881, 60], [1410, 808, 55], [1592, 575, 42], [1693, 598, 40], [1862, 850, 42], [1955, 850, 42], [722, 930, 50], [1890, 1150, 48], [965, 925, 36], [1475, 400, 46]];
+
+// A small tag over a tank saying how it's doing. Calm green when nothing is waiting, warm amber
+// when something is (never red).
+function statusTag(s: SceneSpot) {
+  const st = s.status!;
+  const fs = 34;
+  const w = Math.round(st.text.length * fs * 0.52 + 74);
+  const x = Math.min(Math.max(s.x + s.w / 2 - w / 2, 1052), 2248 - w); // stay inside the phone view
+  const y = s.y - 58;
+  return (
+    <g className="hs-tag" aria-hidden>
+      <rect x={x} y={y} width={w} height={52} rx={26} fill="#FFFDF6" stroke="#3a2e25" strokeWidth={3} />
+      <circle cx={x + 28} cy={y + 26} r={10} fill={st.calm ? "#6FA86A" : "#E2A341"} stroke="#3a2e25" strokeWidth={2} />
+      <text x={x + 48} y={y + 37} fontFamily="'Patrick Hand', Nunito, sans-serif" fontSize={fs} fill="#2e241c">
+        {st.text}
+      </text>
+    </g>
+  );
+}
 
 function minutesLeft(endsAt: string) {
   return Math.max(0, Math.round((new Date(endsAt).getTime() - Date.now()) / 60000));
@@ -94,9 +113,10 @@ export function HouseSceneView({ spots, pets, washer }: { spots: SceneSpot[]; pe
           </a>
         )}
         {spots.map((s) => (
-          <a key={s.label} href={s.href} className="hs-spot" aria-label={s.label}>
+          <a key={s.label} href={s.href} className="hs-spot" aria-label={s.status ? `${s.label}: ${s.status.text}` : s.label} data-tankcard={s.card}>
             <title>{s.label}</title>
             <rect className="hs-hit" x={s.x} y={s.y} width={s.w} height={s.h} rx="10" />
+            {s.status && statusTag(s)}
           </a>
         ))}
         {petGroup("kitten")}

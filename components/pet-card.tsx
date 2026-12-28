@@ -4,54 +4,59 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { logPetTask } from "@/app/actions";
-import type { PetCardData } from "@/lib/pet-cards";
+import type { PetCardData, TankCardData } from "@/lib/pet-cards";
 import { PetPortrait, PORTRAITS } from "./crew-scene";
 
 // Quick cards for the pets. Anything on the page marked data-petcard="<name>" (the pets in the
 // house, the crew scenes) opens that pet's card instead of loading their page. The card grows
 // out of the spot that was tapped and shrinks back into it when closed. Their full page is one
 // tap away inside the card.
-export function PetCards({ data }: { data: PetCardData[] }) {
-  const [open, setOpen] = useState<{ pet: PetCardData; from: DOMRect } | null>(null);
+type Opened = { kind: "pet"; id: string; from: DOMRect } | { kind: "tank"; id: string; from: DOMRect };
+
+export function PetCards({ data, tanks = [] }: { data: PetCardData[]; tanks?: TankCardData[] }) {
+  const [open, setOpen] = useState<Opened | null>(null);
   const trigger = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
-      const el = (e.target as Element | null)?.closest?.("[data-petcard]") as HTMLElement | null;
+      const el = (e.target as Element | null)?.closest?.("[data-petcard],[data-tankcard]") as HTMLElement | null;
       if (!el) return;
-      const pet = data.find((p) => p.key === el.dataset.petcard);
-      if (!pet) return;
+      let next: Opened | null = null;
+      if (el.dataset.petcard) {
+        const pet = data.find((p) => p.key === el.dataset.petcard);
+        if (pet) next = { kind: "pet", id: pet.id, from: el.getBoundingClientRect() };
+      } else if (el.dataset.tankcard) {
+        const tank = tanks.find((t) => t.id === el.dataset.tankcard);
+        if (tank) next = { kind: "tank", id: tank.id, from: el.getBoundingClientRect() };
+      }
+      if (!next) return;
       e.preventDefault();
       trigger.current = el;
-      setOpen({ pet, from: el.getBoundingClientRect() });
+      setOpen(next);
     };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
-  }, [data]);
+  }, [data, tanks]);
 
   if (!open) return null;
-  const fresh = data.find((p) => p.id === open.pet.id) ?? open.pet; // picks up checks after a refresh
-  return (
-    <PetCard
-      pet={fresh}
-      from={open.from}
-      onClosed={() => {
-        setOpen(null);
-        trigger.current?.focus?.();
-      }}
-    />
-  );
+  const onClosed = () => {
+    setOpen(null);
+    trigger.current?.focus?.();
+  };
+  if (open.kind === "tank") {
+    const tank = tanks.find((t) => t.id === open.id);
+    return tank ? <TankCard tank={tank} from={open.from} onClosed={onClosed} /> : null;
+  }
+  const pet = data.find((p) => p.id === open.id);
+  return pet ? <PetCard pet={pet} from={open.from} onClosed={onClosed} /> : null;
 }
 
-function PetCard({ pet, from, onClosed }: { pet: PetCardData; from: DOMRect; onClosed: () => void }) {
+function useSheet(from: DOMRect, onClosed: () => void) {
   const sheet = useRef<HTMLDivElement>(null);
   const shade = useRef<HTMLDivElement>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
   const closing = useRef(false);
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  const [ticked, setTicked] = useState<Record<string, boolean>>({});
 
   const still = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fromTransform = useCallback(() => {
@@ -103,6 +108,13 @@ function PetCard({ pet, from, onClosed }: { pet: PetCardData; from: DOMRect; onC
     return () => document.removeEventListener("keydown", onKey);
   }, [close]);
 
+  return { sheet, shade, closeBtn, close };
+}
+
+function useChecks() {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [ticked, setTicked] = useState<Record<string, boolean>>({});
   const check = (id: string) => {
     setTicked((t) => ({ ...t, [id]: true }));
     start(async () => {
@@ -110,9 +122,11 @@ function PetCard({ pet, from, onClosed }: { pet: PetCardData; from: DOMRect; onC
       router.refresh();
     });
   };
+  return { pending, ticked, check };
+}
 
-  const titleId = `petcard-${pet.id}`;
-  const open = pet.tasks.filter((t) => !t.done && !ticked[t.id]).length;
+type SheetParts = ReturnType<typeof useSheet>;
+function Frame({ sheet, shade, closeBtn, close, titleId, children }: SheetParts & { titleId: string; children: React.ReactNode }) {
   return (
     <div className="petcard-layer">
       <div ref={shade} className="petcard-shade" onClick={close} aria-hidden />
@@ -120,6 +134,23 @@ function PetCard({ pet, from, onClosed }: { pet: PetCardData; from: DOMRect; onC
         <button ref={closeBtn} type="button" className="petcard-close" onClick={close} aria-label="Close">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+const CheckIcon = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+);
+
+function PetCard({ pet, from, onClosed }: { pet: PetCardData; from: DOMRect; onClosed: () => void }) {
+  const { sheet, shade, closeBtn, close } = useSheet(from, onClosed);
+  const { pending, ticked, check } = useChecks();
+  const titleId = `petcard-${pet.id}`;
+  const open = pet.tasks.filter((t) => !t.done && !ticked[t.id]).length;
+  return (
+    <Frame sheet={sheet} shade={shade} closeBtn={closeBtn} close={close} titleId={titleId}>
         {PORTRAITS[pet.key] ? (
           <PetPortrait artKey={pet.key}>
             <h2 id={titleId}>{pet.name}</h2>
@@ -152,7 +183,7 @@ function PetCard({ pet, from, onClosed }: { pet: PetCardData; from: DOMRect; onC
                   {t.twice && <span className="small muted">Morning {t.am ? "done" : "not yet"} · evening {t.pm ? "done" : "not yet"}</span>}
                 </span>
                 <button type="button" className={`check${done ? " done" : ""}`} onClick={() => check(t.id)} disabled={done || pending} aria-label={done ? `${t.label}: done` : `Mark ${t.label} done`}>
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+                  <CheckIcon />
                 </button>
               </div>
             );
@@ -164,7 +195,53 @@ function PetCard({ pet, from, onClosed }: { pet: PetCardData; from: DOMRect; onC
           )}
           <Link href={`/pet/${pet.id}`} className="btn petcard-open">Open {pet.name}&apos;s page</Link>
         </div>
+    </Frame>
+  );
+}
+
+function TankCard({ tank, from, onClosed }: { tank: TankCardData; from: DOMRect; onClosed: () => void }) {
+  const { sheet, shade, closeBtn, close } = useSheet(from, onClosed);
+  const { pending, ticked, check } = useChecks();
+  const titleId = `tankcard-${tank.id}`;
+  const c = tank.crop;
+  return (
+    <Frame sheet={sheet} shade={shade} closeBtn={closeBtn} close={close} titleId={titleId}>
+      <div
+        className={`tankportrait${c ? "" : " plain"}`}
+        style={c ? { aspectRatio: `${c[2]} / ${c[3]}`, backgroundSize: `${(2576 / c[2]) * 100}% auto`, backgroundPosition: `${(c[0] / (2576 - c[2])) * 100}% ${(c[1] / (1449 - c[3])) * 100}%` } : undefined}
+      >
+        <div className="nameplate">
+          <h2 id={titleId}>{tank.name}</h2>
+          {tank.facts && <span className="np-sub">{tank.facts}</span>}
+        </div>
       </div>
-    </div>
+      <div className="petcard-body">
+        {tank.stock.length > 0 && (
+          <>
+            <span className="sec">Living here</span>
+            <div className="petcard-chips">
+              {tank.stock.map((x) => <span key={x}>{x}</span>)}
+            </div>
+          </>
+        )}
+        <span className="sec">Care</span>
+        {tank.tasks.length === 0 && <p className="muted small" style={{ margin: 0 }}>No care set up for this tank yet.</p>}
+        {tank.tasks.map((t) => {
+          const done = !!ticked[t.id];
+          return (
+            <div key={t.id} className={`petcard-task${done ? " done" : ""}`}>
+              <span className="stack" style={{ gap: 1, minWidth: 0 }}>
+                <span className="name">{t.label}</span>
+                <span className="small muted">{done ? "Just now" : t.last}</span>
+              </span>
+              <button type="button" className={`check${done ? " done" : ""}`} onClick={() => check(t.id)} disabled={done || pending} aria-label={done ? `${t.label}: logged` : `Log ${t.label} now`}>
+                <CheckIcon />
+              </button>
+            </div>
+          );
+        })}
+        <Link href={`/tank/${tank.id}`} className="btn petcard-open">Open the {tank.name} page</Link>
+      </div>
+    </Frame>
   );
 }

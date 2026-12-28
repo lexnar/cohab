@@ -1,4 +1,4 @@
-import type { ChoreState, Pet } from "@/lib/home";
+import type { ChoreState, Pet, Tank } from "@/lib/home";
 import { choreLabel } from "@/lib/home";
 
 // What a pet's quick card needs: who they are and today's care, small enough to send to the
@@ -52,4 +52,47 @@ export function petCardData(chores: ChoreState[], pets: Pet[]): PetCardData[] {
         shared: p.species === "Cat" && groupTasks.length ? { count: groupTasks.length, open: groupTasks.filter((c) => c.due).length } : null,
       };
     });
+}
+
+// A tank's quick card: what's in it and how its care stands. The "last done" text is worked
+// out here on the server so the browser shows exactly what the tank page would.
+export type TankCardTask = { id: string; label: string; last: string; due: boolean };
+export type TankCardData = {
+  id: string;
+  name: string;
+  facts: string;
+  stock: string[];
+  crop: [number, number, number, number] | null; // where it sits in the house painting
+  tasks: TankCardTask[];
+  status: { text: string; calm: boolean };
+};
+
+const TANK_CROPS: { match: RegExp; crop: [number, number, number, number] }[] = [
+  { match: /\b60\b|breeder/i, crop: [1195, 422, 520, 300] },
+  { match: /\b33\b|long/i, crop: [1263, 787, 520, 300] },
+  { match: /\b24\b|lifegard/i, crop: [1901, 1104, 520, 300] },
+];
+
+export function tankCardData(chores: ChoreState[], tanks: Tank[], label: (d: string | null) => string): TankCardData[] {
+  return tanks.map((t) => {
+    const fed = chores.find((c) => c.details?.action === "fed" && c.details?.area === t.area);
+    const care = chores.filter((c) => c.tank_id === t.id);
+    // Chores are often named "Water change · 33 Long"; inside the tank's own card the name is noise.
+    const esc = t.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const short = (n: string) => n.replace(new RegExp(`\\s*[·\\-–—:,]?\\s*(the\\s+)?${esc}\\s*$`, "i"), "").trim() || n;
+    const tasks: TankCardTask[] = [
+      ...(fed ? [{ id: fed.id, label: "Fed", last: fed.lastDone ? `Last ${label(fed.lastDone)} (with the ${t.area.toLowerCase()} tanks)` : "Not fed yet", due: fed.due }] : []),
+      ...care.map((c) => ({ id: c.id, label: short(c.name), last: c.lastDone ? `Last done ${label(c.lastDone)}` : "Not logged yet", due: c.due })),
+    ];
+    const waiting = tasks.filter((x) => x.due);
+    return {
+      id: t.id,
+      name: t.name,
+      facts: [t.gallons ? `${t.gallons} gal` : "", t.area, t.stand ? `on the ${t.stand}` : ""].filter(Boolean).join(" · "),
+      stock: t.stock ?? [],
+      crop: TANK_CROPS.find((k) => k.match.test(t.name))?.crop ?? null,
+      tasks,
+      status: !tasks.length ? { text: "No care set up", calm: true } : waiting.length ? { text: waiting.length === 1 ? waiting[0].label : `${waiting.length} to do`, calm: false } : { text: "All good", calm: true },
+    };
+  });
 }

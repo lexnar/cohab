@@ -10,7 +10,7 @@ const TANK_SPOTS: { match: RegExp; x: number; y: number; w: number; h: number; w
   { match: /\b24\b|lifegard/i, x: 2100, y: 1218, w: 122, h: 72, where: "laundry room" },
 ];
 
-export async function HouseScene({ homeId, pets, tanks }: { homeId: string; pets: Pet[]; tanks: Tank[] }) {
+export async function HouseScene({ homeId, pets, tanks, tankStatus = {} }: { homeId: string; pets: Pet[]; tanks: Tank[]; tankStatus?: Record<string, { text: string; calm: boolean }> }) {
   const supabase = await createClient();
   const { data: cds } = await supabase
     .from("countdowns")
@@ -25,7 +25,7 @@ export async function HouseScene({ homeId, pets, tanks }: { homeId: string; pets
   const spots: SceneSpot[] = [];
   for (const t of TANK_SPOTS) {
     const tank = tanks.find((k) => t.match.test(k.name));
-    spots.push({ x: t.x, y: t.y, w: t.w, h: t.h, href: tank ? `/tank/${tank.id}` : "/tanks", label: tank ? `${tank.name}, ${t.where}` : `Tanks in the ${t.where}` });
+    spots.push({ x: t.x, y: t.y, w: t.w, h: t.h, href: tank ? `/tank/${tank.id}` : "/tanks", label: tank ? `${tank.name}, ${t.where}` : `Tanks in the ${t.where}`, card: tank?.id, status: tank ? tankStatus[tank.id] : undefined });
   }
   spots.push({ x: 1785, y: 380, w: 455, h: 330, href: "/pets/cats", label: "The cat room" });
 
