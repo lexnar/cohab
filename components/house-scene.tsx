@@ -30,7 +30,7 @@ export async function HouseScene({ homeId, pets, tanks }: { homeId: string; pets
   spots.push({ x: 1785, y: 380, w: 455, h: 330, href: "/pets/cats", label: "The cat room" });
 
   const petLinks: Record<string, { href: string; label: string } | null> = {};
-  for (const n of ["prophet", "jude", "patch", "bobbit", "yittle"]) {
+  for (const n of ["prophet", "jude", "patch", "bobbit", "yittle", "kitten"]) {
     const p = pet(n);
     petLinks[n] = p ? { href: `/pet/${p.id}`, label: `${p.name}: open their page` } : null;
   }
