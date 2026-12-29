@@ -21,7 +21,7 @@ import java.util.Arrays;
 public class Launch extends Activity {
     static final String SITE = "https://cohabapp.vercel.app";
     // Keep in step with versionCode in AndroidManifest.xml and LATEST_APP in lib/app-version.ts.
-    static final int VERSION = 4;
+    static final int VERSION = 5;
     private CustomTabsServiceConnection conn;
     boolean launched;
 
