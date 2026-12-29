@@ -18,5 +18,8 @@ and its fingerprint is in `public/.well-known/assetlinks.json`). Copy the built 
 
 Bump the version in three places together: `versionCode` in AndroidManifest.xml, `VERSION` in
 Launch.java, and `LATEST_APP` in lib/app-version.ts. Build with the same signing key, copy the APK
-Version names stay 0.x until CoHab is ready for a 1.0 (0.5 = build 5, 0.6 = build 6, and so on).
+Versions follow semantic versioning (MAJOR.MINOR.PATCH) and stay 0.x until CoHab is ready for 1.0.
+The website's version in package.json is the real CoHab version: minor for new features, patch for
+fixes. When the Android app is rebuilt, set its versionName to the website version at that time;
+versionCode is just a counter that goes up by one with each build.
 to public/download/CoHab.apk, and push. Phones on an older app then see "New app version available".
