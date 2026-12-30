@@ -1,5 +1,7 @@
 "use server";
 
+import { cookies } from "next/headers";
+
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
@@ -87,9 +89,14 @@ export async function joinHome(_prev: JoinState, formData: FormData): Promise<Jo
 
 // Doing chores -----------------------------------------------------------------------------
 
+// Started inside the Android app, which now shows its own live countdown for it.
+async function handedOff(choreId: string) {
+  return (await cookies()).get("cohab-handoff")?.value === choreId;
+}
+
 export async function completeChore(choreId: string, back: string) {
   const { supabase, userId, home, members } = await ctx();
-  const r = await logChore(supabase, { userId, homeId: home.id, members, choreId });
+  const r = await logChore(supabase, { userId, homeId: home.id, members, choreId, fromTap: await handedOff(choreId) });
   if (!r) redirect(back);
   refresh();
   if (r.c.kind === "obligation") redirect(back);
@@ -99,7 +106,7 @@ export async function completeChore(choreId: string, back: string) {
 // Check off one pet task from a quick card, staying where you are (no page change).
 export async function logPetTask(choreId: string) {
   const { supabase, userId, home, members } = await ctx();
-  const r = await logChore(supabase, { userId, homeId: home.id, members, choreId });
+  const r = await logChore(supabase, { userId, homeId: home.id, members, choreId, fromTap: await handedOff(choreId) });
   refresh();
   return !!r;
 }

@@ -35,7 +35,9 @@ function minutesLeft(endsAt: string) {
   return Math.max(0, Math.round((new Date(endsAt).getTime() - Date.now()) / 60000));
 }
 
-export function HouseSceneView({ spots, pets, washer, weather = null }: { spots: SceneSpot[]; pets: Record<string, { href: string; label: string } | null>; washer: { endsAt: string; href: string } | null; weather?: SceneWeather }) {
+type Run = { endsAt: string; href: string } | null;
+
+export function HouseSceneView({ spots, pets, washer, dryer = null, weather = null }: { spots: SceneSpot[]; pets: Record<string, { href: string; label: string } | null>; washer: Run; dryer?: Run; weather?: SceneWeather }) {
   const box = useRef<HTMLDivElement>(null);
   const [narrow, setNarrow] = useState(true);
   const [size, setSize] = useState({ w: 400, h: 430 });
@@ -63,6 +65,18 @@ export function HouseSceneView({ spots, pets, washer, weather = null }: { spots:
     return () => ro.disconnect();
   }, []);
 
+  const [dryLeft, setDryLeft] = useState<number | null>(null);
+  useEffect(() => {
+    if (!dryer) return;
+    const tick = () => setDryLeft(minutesLeft(dryer.endsAt));
+    const first = setTimeout(tick, 0);
+    const id = setInterval(tick, 20000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+    };
+  }, [dryer]);
+
   useEffect(() => {
     if (!washer) return;
     const tick = () => setLeft(minutesLeft(washer.endsAt));
@@ -80,6 +94,7 @@ export function HouseSceneView({ spots, pets, washer, weather = null }: { spots:
   const k = Math.max(size.w / vw, size.h / vh) || 1;
   const visible = { x: vx + (vw - size.w / k) / 2, y: vy + vh - size.h / k, w: size.w / k, h: size.h / k };
   const running = washer && left !== null && left > 0;
+  const drying = dryer && dryLeft !== null && dryLeft > 0;
   const petGroup = (name: string) => {
     const link = pets[name];
     const art = <g dangerouslySetInnerHTML={{ __html: PET_ART[name] }} />;
@@ -117,8 +132,12 @@ export function HouseSceneView({ spots, pets, washer, weather = null }: { spots:
             <circle key={i} className="hs-smoke" cx="2000" cy="160" r="16" fill="#E9E4EE" style={{ animationDelay: `-${(i * 1.6).toFixed(1)}s` }} />
           ))}
         </g>
+        <a href="#laundry" className="hs-spot" aria-label="Washer and dryer: laundry" data-laundrycard="">
+          <title>Washer and dryer</title>
+          <rect className="hs-hit" x="1872" y="1236" width="198" height="114" rx="10" />
+        </a>
         {running && (
-          <a href={washer.href} className="hs-spot" aria-label={`Washer, ${left} minutes left`}>
+          <a href={washer.href} className="hs-spot" aria-label={`Washer, ${left} minutes left`} data-laundrycard="">
             <title>{`Washer, ${left} min left`}</title>
             <rect x="1896" y="1238" width="88" height="111" fill="#E8E2D6" />
             <g className="hs-wash">
@@ -128,9 +147,25 @@ export function HouseSceneView({ spots, pets, washer, weather = null }: { spots:
             {[1930, 1945, 1958].map((cx, i) => (
               <circle key={cx} className="hs-bub" cx={cx} cy="1236" r={5 - i * 0.7} fill="#FFFFFF" style={{ animationDelay: `-${(i * 0.8).toFixed(1)}s` }} />
             ))}
-            <rect x="1880" y="1176" width="120" height="40" rx="20" fill="#2F6F6A" stroke="#FFFDF6" strokeWidth="3" />
-            <text x="1940" y="1204" textAnchor="middle" fontFamily="Fredoka, Nunito, sans-serif" fontWeight="600" fontSize="25" fill="#FFFFFF">
+            <rect x="1886" y="1245" width="88" height="34" rx="17" fill="#2F6F6A" stroke="#FFFDF6" strokeWidth="3" />
+            <text x="1930" y="1269" textAnchor="middle" fontFamily="Fredoka, Nunito, sans-serif" fontWeight="600" fontSize="22" fill="#FFFFFF">
               {left} min
+            </text>
+          </a>
+        )}
+        {drying && (
+          <a href={dryer.href} className="hs-spot" aria-label={`Dryer, ${dryLeft} minutes left`} data-laundrycard="">
+            <title>{`Dryer, ${dryLeft} min left`}</title>
+            <rect x="1979" y="1241" width="87" height="106" fill="#D9D3C8" />
+            <g className="hs-wash" style={{ animationDuration: ".45s" }}>
+              <image href="/scene/dryer.webp" x="1979" y="1241" width="87" height="106" />
+            </g>
+            {[2004, 2022, 2040].map((x, i) => (
+              <path key={x} className="hs-heat" d={`M${x} 1232 q-6 -10 0 -20 q6 -10 0 -20`} fill="none" stroke="#FFD9A0" strokeWidth="3" strokeLinecap="round" style={{ animationDelay: `-${(i * 0.6).toFixed(1)}s` }} />
+            ))}
+            <rect x="1981" y="1245" width="82" height="34" rx="17" fill="#9A5B2E" stroke="#FFFDF6" strokeWidth="3" />
+            <text x="2022" y="1269" textAnchor="middle" fontFamily="Fredoka, Nunito, sans-serif" fontWeight="600" fontSize="22" fill="#FFFFFF">
+              {dryLeft} min
             </text>
           </a>
         )}

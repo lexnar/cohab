@@ -21,7 +21,7 @@ import java.util.Arrays;
 public class Launch extends Activity {
     static final String SITE = "https://cohabapp.vercel.app";
     // Keep in step with versionCode in AndroidManifest.xml and LATEST_APP in lib/app-version.ts.
-    static final int VERSION = 5;
+    static final int VERSION = 6;
     private CustomTabsServiceConnection conn;
     boolean launched;
 
@@ -86,9 +86,16 @@ public class Launch extends Activity {
     // A tag tap (cohab://tap/…, tag/…, t/…) may start a countdown: look for it in the background.
     private void watchForCountdown(Intent intent) {
         Uri d = intent == null ? null : intent.getData();
-        if (d == null || !"cohab".equals(d.getScheme())) return;
-        String kind = d.getHost();
-        String path = d.getPath() == null ? "" : d.getPath().replace("/", "");
+        if (d == null) return;
+        String kind, path;
+        if ("cohab".equals(d.getScheme())) {
+            kind = d.getHost();
+            path = d.getPath() == null ? "" : d.getPath().replace("/", "");
+        } else if ("https".equals(d.getScheme()) && "cohabapp.vercel.app".equals(d.getHost()) && d.getPathSegments().size() == 2) {
+            // Tags written from a browser hold the web address: same thing.
+            kind = d.getPathSegments().get(0);
+            path = d.getPathSegments().get(1);
+        } else return;
         if (kind == null || path.isEmpty() || !(kind.equals("tap") || kind.equals("tag") || kind.equals("t"))) return;
         try {
             startService(new Intent(this, CountdownService.class).putExtra("kind", kind).putExtra("id", path));

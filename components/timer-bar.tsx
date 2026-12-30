@@ -52,7 +52,7 @@ export async function TimerBar({ userId }: { userId: string }) {
               )}
             </span>
             {over && c.then_chore_id && (
-              <form action={completeChore.bind(null, c.then_chore_id, "/")}>
+              <form action={completeChore.bind(null, c.then_chore_id, "/")} data-handoff={c.then_chore_id}>
                 <Submit className="btn small primary" pendingText="Logging…">
                   {c.chores?.name ?? "Next step"}
                 </Submit>

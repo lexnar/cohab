@@ -3,6 +3,7 @@ import Link from "next/link";
 import { loadMe, loadNotesFor } from "@/lib/home";
 import { InstallPrompt, RefreshOnFocus, TweakButton } from "./client";
 import { ServiceWorker } from "./push";
+import { Handoff } from "./handoff";
 import { BankAutoSync } from "./bank";
 import { TimerBar } from "./timer-bar";
 import { plaidConfigured } from "@/lib/plaid";
@@ -51,6 +52,7 @@ export async function Shell({ active, wide, children }: { active: Tab; wide?: bo
       <RefreshOnFocus />
       {me && <SharedDisplaySync me={person(me)} />}
       <ServiceWorker />
+      <Handoff />
       {plaidConfigured && <BankAutoSync />}
       {home && <InstallPrompt />}
     </div>

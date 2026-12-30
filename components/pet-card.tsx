@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { logPetTask } from "@/app/actions";
+import { clearCountdown } from "@/app/countdown-actions";
+import { handToApp } from "@/lib/in-app";
+import type { LaundryCardData } from "@/lib/laundry";
 import type { PetCardData, TankCardData } from "@/lib/pet-cards";
 import { PetPortrait, PORTRAITS } from "./crew-scene";
 
@@ -11,21 +14,23 @@ import { PetPortrait, PORTRAITS } from "./crew-scene";
 // house, the crew scenes) opens that pet's card instead of loading their page. The card grows
 // out of the spot that was tapped and shrinks back into it when closed. Their full page is one
 // tap away inside the card.
-type Opened = { kind: "pet"; id: string; from: DOMRect } | { kind: "tank"; id: string; from: DOMRect };
+type Opened = { kind: "pet" | "tank" | "laundry"; id: string; from: DOMRect };
 
-export function PetCards({ data, tanks = [] }: { data: PetCardData[]; tanks?: TankCardData[] }) {
+export function PetCards({ data, tanks = [], laundry = null }: { data: PetCardData[]; tanks?: TankCardData[]; laundry?: LaundryCardData | null }) {
   const [open, setOpen] = useState<Opened | null>(null);
   const trigger = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
-      const el = (e.target as Element | null)?.closest?.("[data-petcard],[data-tankcard]") as HTMLElement | null;
+      const el = (e.target as Element | null)?.closest?.("[data-petcard],[data-tankcard],[data-laundrycard]") as HTMLElement | null;
       if (!el) return;
       let next: Opened | null = null;
       if (el.dataset.petcard) {
         const pet = data.find((p) => p.key === el.dataset.petcard);
         if (pet) next = { kind: "pet", id: pet.id, from: el.getBoundingClientRect() };
+      } else if (el.dataset.laundrycard !== undefined) {
+        if (laundry) next = { kind: "laundry", id: "laundry", from: el.getBoundingClientRect() };
       } else if (el.dataset.tankcard) {
         const tank = tanks.find((t) => t.id === el.dataset.tankcard);
         if (tank) next = { kind: "tank", id: tank.id, from: el.getBoundingClientRect() };
@@ -37,13 +42,14 @@ export function PetCards({ data, tanks = [] }: { data: PetCardData[]; tanks?: Ta
     };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
-  }, [data, tanks]);
+  }, [data, tanks, laundry]);
 
   if (!open) return null;
   const onClosed = () => {
     setOpen(null);
     trigger.current?.focus?.();
   };
+  if (open.kind === "laundry") return laundry ? <LaundryCard laundry={laundry} from={open.from} onClosed={onClosed} /> : null;
   if (open.kind === "tank") {
     const tank = tanks.find((t) => t.id === open.id);
     return tank ? <TankCard tank={tank} from={open.from} onClosed={onClosed} /> : null;
@@ -241,6 +247,95 @@ function TankCard({ tank, from, onClosed }: { tank: TankCardData; from: DOMRect;
           );
         })}
         <Link href={`/tank/${tank.id}`} className="btn petcard-open">Open the {tank.name} page</Link>
+      </div>
+    </Frame>
+  );
+}
+
+const clockAt = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+
+function LaundryCard({ laundry, from, onClosed }: { laundry: LaundryCardData; from: DOMRect; onClosed: () => void }) {
+  const { sheet, shade, closeBtn, close } = useSheet(from, onClosed);
+  const { pending, ticked, check } = useChecks();
+  const router = useRouter();
+  const [now, setNow] = useState(0);
+  const [cleared, setCleared] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const first = setTimeout(tick, 0);
+    const id = setInterval(tick, 15_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(id);
+    };
+  }, []);
+  const start = (id: string, minutes: number | null) => {
+    if (minutes) handToApp(id); // the app shows the live countdown in the shade
+    check(id);
+  };
+  const clear = async (id: string) => {
+    setCleared((c) => ({ ...c, [id]: true }));
+    await clearCountdown(id);
+    router.refresh();
+  };
+  const runs = laundry.running.filter((r) => !cleared[r.id]);
+  const c = [1760, 1140, 480, 262];
+  return (
+    <Frame sheet={sheet} shade={shade} closeBtn={closeBtn} close={close} titleId="laundrycard">
+      <div className="tankportrait" style={{ aspectRatio: `${c[2]} / ${c[3]}`, backgroundSize: `${(2576 / c[2]) * 100}% auto`, backgroundPosition: `${(c[0] / (2576 - c[2])) * 100}% ${(c[1] / (1449 - c[3])) * 100}%` }}>
+        <div className="nameplate">
+          <h2 id="laundrycard">Laundry</h2>
+          <span className="np-sub">{runs.length ? runs.map((r) => r.label).join(" and ") + " running" : "Nothing running"}</span>
+        </div>
+      </div>
+      <div className="petcard-body">
+        {runs.length > 0 && <span className="sec">Running now</span>}
+        {now > 0 &&
+          runs.map((r) => {
+            const left = Math.round((Date.parse(r.endsAt) - now) / 60_000);
+            return (
+              <div key={r.id} className="laundry-run">
+                <span className="stack" style={{ gap: 1, minWidth: 0 }}>
+                  <span className="name">{left > 0 ? `${r.label} · ${left} min left` : `${r.label} is done`}</span>
+                  <span className="small muted">
+                    {left > 0 ? `Done around ${clockAt(r.endsAt)}` : `Since ${clockAt(r.endsAt)}`}
+                    {r.next ? ` · then ${r.next}` : ""}
+                  </span>
+                </span>
+                <span className="row" style={{ gap: 6, marginLeft: "auto", flex: "none" }}>
+                  {left <= 0 && r.nextId && (
+                    <button type="button" className="btn small primary" disabled={pending || ticked[r.nextId]} onClick={() => start(r.nextId!, 1)}>
+                      {ticked[r.nextId] ? "Started" : r.next}
+                    </button>
+                  )}
+                  <button type="button" className="btn small outline" onClick={() => clear(r.id)}>
+                    {left > 0 ? "Done early" : "Got it"}
+                  </button>
+                </span>
+              </div>
+            );
+          })}
+        <span className="sec">Laundry steps</span>
+        {laundry.tasks.length === 0 && <p className="muted small" style={{ margin: 0 }}>No laundry steps set up yet.</p>}
+        {laundry.tasks.map((t) => {
+          const done = !!ticked[t.id];
+          return (
+            <div key={t.id} className={`petcard-task${done ? " done" : ""}`}>
+              <span className="stack" style={{ gap: 1, minWidth: 0 }}>
+                <span className="name">{t.label}</span>
+                <span className="small muted">{done ? (t.minutes ? `Started · ${t.minutes} min` : "Just now") : [t.minutes ? `Runs ${t.minutes} min` : "", t.last].filter(Boolean).join(" · ")}</span>
+              </span>
+              <button type="button" className={`check${done ? " done" : ""}`} onClick={() => start(t.id, t.minutes)} disabled={done || pending} aria-label={done ? `${t.label}: logged` : `Log ${t.label} now`}>
+                <CheckIcon />
+              </button>
+            </div>
+          );
+        })}
+        {laundry.tasks[0] && (
+          <Link href={`/chore/${laundry.tasks[0].id}`} className="btn petcard-open">
+            Change times and steps
+          </Link>
+        )}
       </div>
     </Frame>
   );

@@ -21,7 +21,9 @@ export async function HouseScene({ homeId, pets, tanks, tankStatus = {} }: { hom
     .is("cleared_at", null)
     .gte("ends_at", new Date().toISOString())
     .order("ends_at");
-  const washer = (cds ?? []).find((c) => /wash/i.test(c.label as string)) as { id: string; label: string; ends_at: string; chore_id: string } | undefined;
+  type Cd = { id: string; label: string; ends_at: string; chore_id: string };
+  const washer = (cds ?? []).find((c) => /wash/i.test(c.label as string)) as Cd | undefined;
+  const dryer = (cds ?? []).find((c) => /dry/i.test(c.label as string)) as Cd | undefined;
 
   const pet = (name: string) => pets.find((p) => p.name.toLowerCase() === name);
   const spots: SceneSpot[] = [];
@@ -37,5 +39,5 @@ export async function HouseScene({ homeId, pets, tanks, tankStatus = {} }: { hom
     petLinks[n] = p ? { href: `/pet/${p.id}`, label: `${p.name}: quick look` } : null;
   }
 
-  return <HouseSceneView weather={wx ? { now: wx.now, sun: wx.sun } : null} spots={spots} pets={petLinks} washer={washer ? { endsAt: washer.ends_at, href: `/chore/${washer.chore_id}` } : null} />;
+  return <HouseSceneView weather={wx ? { now: wx.now, sun: wx.sun } : null} spots={spots} pets={petLinks} washer={washer ? { endsAt: washer.ends_at, href: `/chore/${washer.chore_id}` } : null} dryer={dryer ? { endsAt: dryer.ends_at, href: `/chore/${dryer.chore_id}` } : null} />;
 }

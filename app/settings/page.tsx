@@ -8,6 +8,7 @@ import { renameHome, saveNotifyPrefs, saveSettings } from "../actions";
 import { CopyButton, Submit } from "@/components/client";
 import { SharedDisplaySetting } from "@/components/accounts";
 import { PushDevice } from "@/components/push";
+import { AppNotify } from "@/components/app-notify";
 import { MODES, THEMES, themeOf } from "@/lib/themes";
 import { Shell } from "@/components/shell";
 import { vapidPublicKey } from "@/lib/push";
@@ -111,6 +112,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <h2>Notifications</h2>
         <p className="muted small">One gentle nudge at a time, never a pile. Off until you turn it on here.</p>
         <PushDevice publicKey={vapidPublicKey} />
+        <AppNotify />
         <form action={saveNotifyPrefs} className="form">
           <label className="toggle">
             <span>

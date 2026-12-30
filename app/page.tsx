@@ -21,6 +21,7 @@ import { cookies } from "next/headers";
 import { HouseScene } from "@/components/house-scene";
 import { PetCards } from "@/components/pet-card";
 import { petCardData, tankCardData } from "@/lib/pet-cards";
+import { loadLaundry } from "@/lib/laundry";
 import { lastDoneLabel } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +36,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const [house, notes, { pets, tanks }, { bills }] = await Promise.all([loadHouse(home.id, user.id, members.length), loadNotesFor(home.id, user.id), loadPets(home.id), loadBills(home.id)]);
   // Bills to handle by hand soon (not autopay), shared or mine.
   const tankCards = beta ? tankCardData(house.chores, tanks, lastDoneLabel) : [];
+  const laundry = beta ? await loadLaundry(home.id, house.chores, lastDoneLabel) : null;
   const billsSoon = bills.filter((b) => !b.archived && !b.autopay && b.next_due && (!b.payer || b.payer === user.id) && daysUntil(b.next_due) <= Math.max(b.remind_days, 3));
   const show = me?.one_at_a_time ? 1 : 4;
   const anyObligations = house.chores.some((c) => c.kind === "obligation");
@@ -59,7 +61,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       </div>
 
       {beta && <HouseScene homeId={home.id} pets={pets} tanks={tanks} tankStatus={Object.fromEntries(tankCards.map((t) => [t.id, t.status]))} />}
-      {beta && <PetCards data={petCardData(house.chores, pets)} tanks={tankCards} />}
+      {beta && <PetCards data={petCardData(house.chores, pets)} tanks={tankCards} laundry={laundry} />}
 
       {(notes.ready.length > 0 || (pendingFrom && notes.next) || billsSoon.length > 0 || bills.some((b) => b.deadline && !b.archived && daysUntil(b.deadline) <= 21)) && (
         <div className="headsup" aria-label="Heads up">

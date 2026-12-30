@@ -41,7 +41,7 @@ export function ChoreCard({
             {last}
           </span>
         </span>
-        <form action={completeChore.bind(null, c.id, back)} style={{ marginLeft: "auto" }}>
+        <form action={completeChore.bind(null, c.id, back)} style={{ marginLeft: "auto" }} data-handoff={c.timer_minutes ? c.id : undefined}>
           <Submit className={`check${doneToday ? " done" : ""}`} aria-label={`Mark ${c.name} done`}>
             <CheckIcon />
           </Submit>
@@ -84,7 +84,7 @@ export function MustDoList({ items, members, meId, back }: { items: ChoreState[]
               </Link>
               <span className="sub">{c.lastDone ? `Last done ${lastDoneLabel(c.lastDone)} · ${nameOf(members, c.lastBy, meId, c.lastByName)}` : "Not done yet"}</span>
             </span>
-            <form action={completeChore.bind(null, c.id, back)} style={{ marginLeft: "auto" }}>
+            <form action={completeChore.bind(null, c.id, back)} style={{ marginLeft: "auto" }} data-handoff={c.timer_minutes ? c.id : undefined}>
               <Submit className="check" aria-label={`Mark ${c.name} done`}>
                 <CheckIcon />
               </Submit>

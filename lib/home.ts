@@ -20,6 +20,7 @@ export type Room = { id: string; floor_id: string; number: number | null; name: 
 export type ChoreDetails = { amount?: string; where?: string; note?: string; color?: string; icon?: string; kind?: string; task?: string; freq?: string; action?: string; area?: string; exp?: string; finish?: string };
 export type Chore = ChoreLike & {
   id: string;
+  timer_minutes?: number | null; // starts a countdown when done (the washer, the dryer)
   name: string;
   room_id: string | null;
   talk_in_person: boolean;
@@ -89,7 +90,7 @@ export const loadHouse = cache(async (homeId: string, meId: string, memberCount:
   const [{ data: floors }, { data: rooms }, { data: chores }, { data: comps }, { data: ratings }, { data: flags }] = await Promise.all([
     supabase.from("floors").select("id, name, position, width, height").eq("home_id", homeId).order("position"),
     supabase.from("rooms").select("id, floor_id, number, name, kind, x, y, w, h").eq("home_id", homeId),
-    supabase.from("chores").select("id, name, room_id, kind, every_days, level, custom_value, settled_level, talk_in_person, pet_id, tank_id, details, twice").eq("home_id", homeId).eq("archived", false).order("created_at"),
+    supabase.from("chores").select("id, name, room_id, kind, every_days, level, custom_value, settled_level, talk_in_person, pet_id, tank_id, details, twice, timer_minutes").eq("home_id", homeId).eq("archived", false).order("created_at"),
     supabase.from("completions").select("id, chore_id, user_id, by_name, slot, credits, done_at").eq("home_id", homeId).gte("done_at", since).order("done_at", { ascending: false }),
     supabase.from("ratings").select("chore_id, user_id, level, reason").eq("home_id", homeId),
     supabase.from("flags").select("chore_id, user_id, created_at").eq("home_id", homeId),

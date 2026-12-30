@@ -52,3 +52,29 @@ export function tagAddress(webUrl: string) {
   const u = new URL(webUrl);
   return `cohab:/${u.pathname}${u.search}`;
 }
+
+// Inside the app (0.5.0 and later), starting a load hands it to the app so it can show the live
+// countdown in the notification shade. Must run straight from a tap or a form submit. Also leaves
+// a short-lived note so the server skips its plainer notification for this phone.
+export const HANDOFF_APP = 6;
+export function handToApp(choreId: string): boolean {
+  if (!inAppNow() || appVersion() < HANDOFF_APP || !/^[0-9a-f-]{36}$/i.test(choreId)) return false;
+  try {
+    document.cookie = `cohab-handoff=${choreId}; max-age=90; path=/; samesite=lax`;
+    // A beat later, so the logging request is already on its way (a tap still counts this soon).
+    setTimeout(() => {
+      window.location.href = `intent://${choreId}#Intent;scheme=cohablive;package=app.cohab.twa;end`;
+    }, 150);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Asks the app to show Android's notification prompt again, or open CoHab's notification
+// settings if it was turned down before.
+export function askAppForNotifications(): boolean {
+  if (!inAppNow() || appVersion() < HANDOFF_APP) return false;
+  window.location.href = "intent://ask#Intent;scheme=cohabnotify;package=app.cohab.twa;end";
+  return true;
+}
