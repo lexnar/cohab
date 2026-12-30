@@ -2,12 +2,14 @@
 
 import "./house-scene.css";
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PET_ART } from "./house-scene-art";
+import { HouseWeather, WeatherTag, useWeatherLook, type SceneWeather } from "./house-weather";
 
 export type SceneSpot = { x: number; y: number; w: number; h: number; href: string; label: string; card?: string; status?: { text: string; calm: boolean } };
 
 const WIDE = "500 40 2020 1409"; // the house plus a little yard, for wide screens
-const TALL = "1040 280 1220 1164"; // just the three floors, for phones
+const TALL = "1040 130 1220 1314"; // the three floors and the roof with a little sky, for phones
 const GLOWS: [number, number, number][] = [[1188, 881, 60], [1410, 808, 55], [1592, 575, 42], [1693, 598, 40], [1862, 850, 42], [1955, 850, 42], [722, 930, 50], [1890, 1150, 48], [965, 925, 36], [1475, 400, 46]];
 
 // A small tag over a tank saying how it's doing. Calm green when nothing is waiting, warm amber
@@ -33,15 +35,30 @@ function minutesLeft(endsAt: string) {
   return Math.max(0, Math.round((new Date(endsAt).getTime() - Date.now()) / 60000));
 }
 
-export function HouseSceneView({ spots, pets, washer }: { spots: SceneSpot[]; pets: Record<string, { href: string; label: string } | null>; washer: { endsAt: string; href: string } | null }) {
+export function HouseSceneView({ spots, pets, washer, weather = null }: { spots: SceneSpot[]; pets: Record<string, { href: string; label: string } | null>; washer: { endsAt: string; href: string } | null; weather?: SceneWeather }) {
   const box = useRef<HTMLDivElement>(null);
   const [narrow, setNarrow] = useState(true);
+  const [size, setSize] = useState({ w: 400, h: 430 });
+  const look = useWeatherLook(weather);
+  const router = useRouter();
+
+  // The frame stays on Home all day: pull fresh weather (and tank status) every 20 minutes while
+  // the house is on screen.
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") router.refresh();
+    }, 20 * 60_000);
+    return () => clearInterval(id);
+  }, [router]);
   const [left, setLeft] = useState<number | null>(null);
 
   useEffect(() => {
     const el = box.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setNarrow(e.contentRect.width < 720));
+    const ro = new ResizeObserver(([e]) => {
+      setNarrow(e.contentRect.width < 720);
+      setSize({ w: e.contentRect.width, h: e.contentRect.height });
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -58,6 +75,10 @@ export function HouseSceneView({ spots, pets, washer }: { spots: SceneSpot[]; pe
   }, [washer]);
 
   const viewBox = narrow ? TALL : WIDE;
+  // What part of the painting is actually on screen ("slice" crops the top when the box is wide).
+  const [vx, vy, vw, vh] = viewBox.split(" ").map(Number);
+  const k = Math.max(size.w / vw, size.h / vh) || 1;
+  const visible = { x: vx + (vw - size.w / k) / 2, y: vy + vh - size.h / k, w: size.w / k, h: size.h / k };
   const running = washer && left !== null && left > 0;
   const petGroup = (name: string) => {
     const link = pets[name];
@@ -85,6 +106,7 @@ export function HouseSceneView({ spots, pets, washer }: { spots: SceneSpot[]; pe
           </filter>
         </defs>
         <image href="/scene/house.webp" x="0" y="0" width="2576" height="1449" />
+        <HouseWeather look={look} visible={visible} />
         <g style={{ mixBlendMode: "screen" }} aria-hidden>
           {GLOWS.map(([x, y, r], i) => (
             <circle key={i} className="hs-glow" cx={x} cy={y} r={r} fill="url(#hs-lamp)" style={{ animationDelay: `-${(i * 0.7).toFixed(1)}s` }} />
@@ -127,6 +149,7 @@ export function HouseSceneView({ spots, pets, washer }: { spots: SceneSpot[]; pe
         {petGroup("prophet")}
         {petGroup("jude")}
       </svg>
+      <WeatherTag look={look} />
     </div>
   );
 }

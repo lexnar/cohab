@@ -3,7 +3,16 @@ import { TZ } from "@/lib/time";
 
 // Daily forecast from Open-Meteo (free, no key), in °F, for the home's town.
 export type Day = { day: string; code: number; hi: number; lo: number; rain: number };
-export type Weather = { place: string; days: Map<string, Day>; now: { temp: number; code: number } | null };
+export type Now = {
+  temp: number;
+  code: number;
+  cloud: number; // % of the sky
+  rain: number; // mm in the last hour
+  snow: number; // cm in the last hour
+  wind: number; // mph
+  snowDepth: number; // m of snow on the ground
+};
+export type Weather = { place: string; days: Map<string, Day>; now: Now | null; sun: { rise: number; set: number } | null }; // epoch ms
 
 export async function loadWeather(homeId: string): Promise<Weather | null> {
   const supabase = await createClient();
@@ -13,8 +22,9 @@ export async function loadWeather(homeId: string): Promise<Weather | null> {
   const q = new URLSearchParams({
     latitude: String(h.weather_lat),
     longitude: String(h.weather_lon),
-    daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
-    current: "temperature_2m,weather_code",
+    daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset",
+    current: "temperature_2m,weather_code,cloud_cover,precipitation,snowfall,wind_speed_10m,snow_depth",
+    wind_speed_unit: "mph",
     temperature_unit: "fahrenheit",
     timezone: TZ,
     forecast_days: "16",
@@ -33,21 +43,27 @@ export async function loadWeather(homeId: string): Promise<Weather | null> {
         rain: d.daily.precipitation_probability_max?.[i] ?? 0,
       }),
     );
-    const now = d.current ? { temp: Math.round(d.current.temperature_2m), code: d.current.weather_code } : null;
-    return { place: h.weather_place ?? "", days, now };
+    const c = d.current;
+    const now: Now | null = c
+      ? { temp: Math.round(c.temperature_2m), code: c.weather_code, cloud: c.cloud_cover ?? 0, rain: c.precipitation ?? 0, snow: c.snowfall ?? 0, wind: c.wind_speed_10m ?? 0, snowDepth: c.snow_depth ?? 0 }
+      : null;
+    const sun = d.daily?.sunrise?.[0] && d.daily?.sunset?.[0] ? { rise: localToEpoch(d.daily.sunrise[0]), set: localToEpoch(d.daily.sunset[0]) } : null;
+    return { place: h.weather_place ?? "", days, now, sun };
   } catch {
     return null;
   }
 }
 
-// WMO weather codes, said plainly.
-export function sky(code: number): { label: string; kind: "sun" | "partly" | "cloud" | "fog" | "rain" | "snow" | "storm" } {
-  if (code === 0) return { label: "Clear", kind: "sun" };
-  if (code <= 2) return { label: "Partly cloudy", kind: "partly" };
-  if (code === 3) return { label: "Cloudy", kind: "cloud" };
-  if (code === 45 || code === 48) return { label: "Fog", kind: "fog" };
-  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { label: "Snow", kind: "snow" };
-  if (code >= 95) return { label: "Storms", kind: "storm" };
-  if (code >= 51) return { label: code <= 57 ? "Drizzle" : "Rain", kind: "rain" };
-  return { label: "Cloudy", kind: "cloud" };
+// Open-Meteo gives local wall-clock times without an offset ("2026-12-30T07:20"). Turn one into
+// a real moment, reading it as home time.
+function localToEpoch(local: string): number {
+  const [d, t = "00:00"] = local.split("T");
+  const [y, m, day] = d.split("-").map(Number);
+  const [hh, mm] = t.split(":").map(Number);
+  const guess = Date.UTC(y, m - 1, day, hh, mm);
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: TZ, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date(guess)).map((p) => [p.type, p.value]));
+  const asHome = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute);
+  return guess - (asHome - guess);
 }
+
+export { sky } from "./sky";

@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import type { Pet, Tank } from "@/lib/home";
 import { HouseSceneView, type SceneSpot } from "./house-scene-view";
+import { loadWeather } from "@/lib/weather";
 
 // The painted house on Home: pets wander their rooms, the washer runs while a load is going,
 // and the pets, tanks and rooms are tappable. Art is fixed to the painting (2576×1449).
@@ -12,6 +13,7 @@ const TANK_SPOTS: { match: RegExp; x: number; y: number; w: number; h: number; w
 
 export async function HouseScene({ homeId, pets, tanks, tankStatus = {} }: { homeId: string; pets: Pet[]; tanks: Tank[]; tankStatus?: Record<string, { text: string; calm: boolean }> }) {
   const supabase = await createClient();
+  const wx = await loadWeather(homeId);
   const { data: cds } = await supabase
     .from("countdowns")
     .select("id, label, ends_at, chore_id")
@@ -35,5 +37,5 @@ export async function HouseScene({ homeId, pets, tanks, tankStatus = {} }: { hom
     petLinks[n] = p ? { href: `/pet/${p.id}`, label: `${p.name}: quick look` } : null;
   }
 
-  return <HouseSceneView spots={spots} pets={petLinks} washer={washer ? { endsAt: washer.ends_at, href: `/chore/${washer.chore_id}` } : null} />;
+  return <HouseSceneView weather={wx ? { now: wx.now, sun: wx.sun } : null} spots={spots} pets={petLinks} washer={washer ? { endsAt: washer.ends_at, href: `/chore/${washer.chore_id}` } : null} />;
 }

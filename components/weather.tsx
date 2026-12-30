@@ -1,4 +1,4 @@
-import { sky } from "@/lib/weather";
+import { sky } from "@/lib/sky";
 
 // Small line-drawn weather marks that take the text color, so they suit every theme.
 export function SkyIcon({ code, size = 20 }: { code: number; size?: number }) {

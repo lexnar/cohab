@@ -1,0 +1,17 @@
+.hw-drift{animation:hw-drift linear infinite}
+@keyframes hw-drift{from{transform:translateX(-420px)}to{transform:translateX(2800px)}}
+.hw-fall{animation:hw-fall linear infinite}
+@keyframes hw-fall{from{transform:translateY(0)}to{transform:translateY(240px)}}
+.hw-fall-snow{animation:hw-fall-snow linear infinite}
+@keyframes hw-fall-snow{from{transform:translateY(0)}to{transform:translateY(200px)}}
+.hw-sway{animation:hw-sway 5s ease-in-out infinite alternate}
+@keyframes hw-sway{from{transform:translateX(-22px)}to{transform:translateX(22px)}}
+.hw-twinkle{animation:hw-twinkle 4s ease-in-out infinite}
+@keyframes hw-twinkle{0%,100%{opacity:.95}50%{opacity:.35}}
+.hw-fog{animation:hw-fog 36s ease-in-out infinite alternate}
+@keyframes hw-fog{from{transform:translateX(-120px)}to{transform:translateX(120px)}}
+/* A storm is a soft brightening now and then, never a hard flash. */
+.hw-flash{animation:hw-flash 13s linear infinite}
+@keyframes hw-flash{0%,90%,100%{opacity:0}91.5%{opacity:.28}93%{opacity:.05}94%{opacity:.18}96%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.hw-anim{animation:none!important}}
+.hw-tag{position:absolute;top:10px;left:10px;z-index:2;pointer-events:none;background:rgba(255,253,246,.95);color:#2e241c;border:2px solid #3a2e25;border-radius:16px 19px 15px 20px/19px 15px 20px 16px;padding:1px 12px 3px;font-family:"Patrick Hand",var(--font),sans-serif;font-size:1.05rem;line-height:1.35;box-shadow:0 2px 0 rgba(58,46,37,.2)}
