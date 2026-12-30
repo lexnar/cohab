@@ -30,8 +30,14 @@ export async function loadWeather(homeId: string): Promise<Weather | null> {
     forecast_days: "16",
   });
   try {
-    const r = await fetch(`${base}?${q}`, { next: { revalidate: 1800 } });
-    if (!r.ok) return null;
+    let r = await fetch(`${base}?${q}`, { next: { revalidate: 1800 } });
+    if (!r.ok) {
+      // If the detailed request is ever refused, fall back to the basic one so the forecast stays.
+      q.set("current", "temperature_2m,weather_code");
+      q.set("daily", "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max");
+      r = await fetch(`${base}?${q}`, { next: { revalidate: 1800 } });
+      if (!r.ok) return null;
+    }
     const d = await r.json();
     const days = new Map<string, Day>();
     (d.daily?.time ?? []).forEach((day: string, i: number) =>
