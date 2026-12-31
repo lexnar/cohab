@@ -8,6 +8,7 @@ export const TANK_SPOTS: TankSpot[] = [
   { match: /\b60\b|breeder/i, x: 925, y: 528, w: 100, h: 62, where: "bedroom", big: true },
   { match: /evo|13\.5/i, x: 1303, y: 543, w: 49, h: 30, where: "bedroom" },
   { match: /\b14\b|cube/i, x: 1375, y: 572, w: 47, h: 40, where: "bedroom" },
+  { match: /^45\b|\b45 ?gal/i, x: 622, y: 838, w: 86, h: 58, where: "living room" },
   { match: /3\.6|imagitarium/i, x: 722, y: 876, w: 44, h: 40, where: "living room" },
   { match: /viv|frog|dart/i, x: 445, y: 885, w: 76, h: 82, where: "living room" },
   { match: /\b36\b|bow/i, x: 1335, y: 828, w: 86, h: 78, where: "dining room" },
