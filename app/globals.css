@@ -594,3 +594,34 @@ html[data-cozy="true"] .tweak {
 .hs-tag { pointer-events: none; }
 .laundry-run { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px 19px 15px 20px / 19px 15px 20px 16px; background: var(--accent-soft); border: 1.5px solid color-mix(in srgb, var(--ink) 30%, transparent); }
 .laundry-run .name { font-weight: 600; }
+
+/* Full-screen house on Home (beta): the painting is the screen, the nav floats over it, and the
+   rest of Home scrolls up from below. The paper color fills any space around the painting. */
+.househero { position: relative; height: 100dvh; min-height: 420px; background: #EEE4CF; overflow: hidden; }
+.househero .housescene { height: 100%; max-height: none; aspect-ratio: auto; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: #EEE4CF; }
+.househero .housescene.pan { height: 100%; }
+.hero-greet { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top) + 12px); left: max(12px, env(safe-area-inset-left)); max-width: min(78vw, 420px); background: rgba(255, 249, 236, 0.94); color: #2e241c; border: 1.5px solid #3a2e25; border-radius: 16px 20px 17px 22px / 20px 16px 22px 17px; box-shadow: 0 3px 0 rgba(58, 46, 37, 0.18), 0 8px 22px rgba(0, 0, 0, 0.18); padding: 6px 14px 8px; pointer-events: none; }
+.hero-greet h1 { font-family: "Patrick Hand", var(--font); font-weight: 400; font-size: 1.7rem; line-height: 1.05; margin: 0; color: #2e241c; }
+.hero-greet span { font-size: 0.9rem; color: #5e5044; }
+.hero-av { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top) + 12px); right: max(12px, env(safe-area-inset-right)); width: 46px; height: 46px; text-decoration: none; border: 2px solid #3a2e25; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25); }
+.househero .hw-tag { top: calc(env(safe-area-inset-top) + 18px); left: auto; right: calc(max(12px, env(safe-area-inset-right)) + 58px); }
+.hero-more { position: absolute; z-index: 3; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 92px); transform: translateX(-50%); width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #2e241c; background: rgba(255, 249, 236, 0.92); border: 1.5px solid #3a2e25; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25); animation: hero-nudge 2.6s ease-in-out infinite; }
+@keyframes hero-nudge { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 5px); } }
+@media (prefers-reduced-motion: reduce) { .hero-more { animation: none; } }
+@media (max-width: 899px) { .hero-greet h1 { font-size: 1.4rem; } .hero-greet span { display: none; } }
+@media (min-width: 900px) {
+  .app.has-hero { padding-left: 0; }
+  .app.has-hero .main { padding-left: 132px; }
+  .hero-greet { left: 132px; }
+  .hero-more { bottom: 22px; }
+  /* The rail floats over the house as a paper strip instead of taking a column. */
+  html[data-cozy="true"] .app.has-hero .nav, .app.has-hero .nav {
+    top: 12px; bottom: 12px; left: 12px; width: 96px; padding: 14px 8px; overflow-y: auto;
+    background-color: color-mix(in srgb, var(--accent) 22%, var(--surface));
+    border: 1.5px solid color-mix(in srgb, var(--ink) 45%, transparent);
+    border-radius: 20px 24px 19px 25px / 24px 19px 25px 20px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35), 0 2px 0 color-mix(in srgb, var(--ink) 18%, transparent);
+  }
+  .app.has-hero .nav a { min-height: 58px; }
+  .app.has-hero .brand { width: 48px; height: 48px; }
+}

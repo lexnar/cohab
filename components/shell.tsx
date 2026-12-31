@@ -15,7 +15,7 @@ type Tab = "home" | "calendar" | "house" | "pets" | "bills" | "notes" | "tune" |
 
 // The frame around every signed-in screen: nav (bottom on phones, a rail on tablets and
 // laptops), the tweak button, and refreshing when you come back to the app.
-export async function Shell({ active, wide, children }: { active: Tab; wide?: boolean; children: React.ReactNode }) {
+export async function Shell({ active, wide, hero, children }: { active: Tab; wide?: boolean; hero?: React.ReactNode; children: React.ReactNode }) {
   const { home, user, me, members } = await loadMe();
   const person = (p: { id: string; display_name: string; color: string }) => ({ id: p.id, display_name: p.display_name, color: p.color });
   const notes = home && user ? await loadNotesFor(home.id, user.id) : null;
@@ -28,7 +28,7 @@ export async function Shell({ active, wide, children }: { active: Tab; wide?: bo
     </Link>
   );
   return (
-    <div className="app">
+    <div className={`app${hero ? " has-hero" : ""}`}>
       {VERSION.test && <div className="testbuild">Test build</div>}
       <nav className="nav" aria-label="Main">
         <span className="brand" aria-hidden>
@@ -44,7 +44,8 @@ export async function Shell({ active, wide, children }: { active: Tab; wide?: bo
         {item("tune", "/tune", "Tune", <TuneIcon size={26} />)}
         {me && home && <AccountSwitcher me={person(me)} members={members.map(person)} colorOf={Object.fromEntries(members.map((m) => [m.id, personColor(m.color)]))} />}
       </nav>
-      <main className={`main${wide ? " wide" : ""}`}>
+      {hero}
+      <main id="main" className={`main${wide ? " wide" : ""}`}>
         {user && <TimerBar userId={user.id} />}
         {children}
       </main>

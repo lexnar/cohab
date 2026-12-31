@@ -48,7 +48,7 @@ function minutesLeft(endsAt: string) {
 
 type Run = { endsAt: string; href: string } | null;
 
-export function HouseSceneView({ spots, pets, washer, dryer = null, weather = null }: { spots: SceneSpot[]; pets: Record<string, { href: string; label: string } | null>; washer: Run; dryer?: Run; weather?: SceneWeather }) {
+export function HouseSceneView({ hero = false, spots, pets, washer, dryer = null, weather = null }: { hero?: boolean; spots: SceneSpot[]; pets: Record<string, { href: string; label: string } | null>; washer: Run; dryer?: Run; weather?: SceneWeather }) {
   const box = useRef<HTMLDivElement>(null);
   const pan = useRef<HTMLDivElement>(null);
   const [narrow, setNarrow] = useState(true);
@@ -109,12 +109,16 @@ export function HouseSceneView({ spots, pets, washer, dryer = null, weather = nu
     };
   }, [washer]);
 
-  const viewBox = narrow ? PAN : WIDE;
+  // Full-screen house: the whole painting fits (nothing cropped), shifted right so the floating
+  // nav rail sits over paper instead of over the garage.
+  const railPx = hero && size.w >= 900 ? 118 : 0;
+  const railUnits = railPx ? Math.round((railPx * 2576) / Math.max(1, size.w - railPx)) : 0;
+  const viewBox = narrow ? PAN : hero ? `${-railUnits} 0 ${2576 + railUnits} 1449` : WIDE;
   // What part of the painting is on screen, so the sun and moon land in sky you can see. Phones
   // scroll sideways, so aim for the stretch the view opens on.
   const [vx, vy, vw, vh] = viewBox.split(" ").map(Number);
   const k = Math.max(size.w / vw, size.h / vh) || 1;
-  const visible = narrow ? { x: 700, y: vy, w: 1300, h: vh } : { x: vx + (vw - size.w / k) / 2, y: vy + vh - size.h / k, w: size.w / k, h: size.h / k };
+  const visible = narrow ? { x: 700, y: vy, w: 1300, h: vh } : hero ? { x: 0, y: 0, w: 2576, h: 1449 } : { x: vx + (vw - size.w / k) / 2, y: vy + vh - size.h / k, w: size.w / k, h: size.h / k };
   const running = washer && left !== null && left > 0;
   const drying = dryer && dryLeft !== null && dryLeft > 0;
   const petGroup = (name: string) => {
@@ -133,7 +137,7 @@ export function HouseSceneView({ spots, pets, washer, dryer = null, weather = nu
   return (
     <div ref={box} className={`housescene${narrow ? " pan" : ""}`}>
       <div ref={pan} className="hs-pan">
-      <svg viewBox={viewBox} preserveAspectRatio={narrow ? "xMinYMid meet" : "xMidYMid slice"} role="group" aria-label="Your house. Tap a pet, a tank, the washer or the cat room.">
+      <svg viewBox={viewBox} preserveAspectRatio={narrow ? "xMinYMid meet" : hero ? "xMidYMid meet" : "xMidYMid slice"} role="group" aria-label="Your house. Tap a pet, a tank, the washer or the cat room.">
         <defs>
           <radialGradient id="hs-lamp">
             <stop offset="0" stopColor="#FFE7A8" stopOpacity=".75" />

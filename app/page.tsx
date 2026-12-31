@@ -46,7 +46,30 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const pendingFrom = notes.next ? notes.pending.find((n) => n.id === notes.next?.id) : null;
 
   return (
-    <Shell active="home" wide>
+    <Shell
+      active="home"
+      wide
+      hero={
+        beta ? (
+          <section className="househero" aria-label="Your house">
+            <HouseScene hero homeId={home.id} pets={pets} tanks={tanks} tankStatus={Object.fromEntries(tankCards.map((t) => [t.id, t.status]))} litterStatus={Object.fromEntries(litterCards.map((l) => [l.key, l.status]))} />
+            <div className="hero-greet">
+              <h1>
+                {greeting()}, {firstName}
+              </h1>
+              <span>{house.waiting.length === 0 ? "Nothing's waiting. Enjoy it." : house.waiting.length === 1 ? "One thing is waiting. No rush." : "A few things are waiting. No rush."}</span>
+            </div>
+            <Link href="/settings" className="av hero-av" style={{ background: "var(--accent)" }} aria-label="Your settings">
+              {firstName.slice(0, 1).toUpperCase()}
+            </Link>
+            <a href="#main" className="hero-more" aria-label="The rest of Home">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 9l6 6 6-6" /></svg>
+            </a>
+          </section>
+        ) : undefined
+      }
+    >
+      {!beta && (
       <div className="row between">
         <div className="stack" style={{ gap: 4 }}>
           <h1>
@@ -60,8 +83,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           {firstName.slice(0, 1).toUpperCase()}
         </Link>
       </div>
+      )}
 
-      {beta && <HouseScene homeId={home.id} pets={pets} tanks={tanks} tankStatus={Object.fromEntries(tankCards.map((t) => [t.id, t.status]))} litterStatus={Object.fromEntries(litterCards.map((l) => [l.key, l.status]))} />}
       {beta && <PetCards data={petCardData(house.chores, pets)} tanks={tankCards} laundry={laundry} litter={litterCards} />}
 
       {(notes.ready.length > 0 || (pendingFrom && notes.next) || billsSoon.length > 0 || bills.some((b) => b.deadline && !b.archived && daysUntil(b.deadline) <= 21)) && (
