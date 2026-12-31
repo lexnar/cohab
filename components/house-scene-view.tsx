@@ -157,21 +157,21 @@ export function HouseSceneView({ spots, pets, washer, dryer = null, weather = nu
         </g>
         <a href="#laundry" className="hs-spot" aria-label="Washer and dryer: laundry" data-laundrycard="">
           <title>Washer and dryer</title>
-          <rect className="hs-hit" x="1470" y="1102" width="176" height="165" rx="10" />
+          <rect className="hs-hit" x="1512" y="1100" width="96" height="186" rx="10" />
         </a>
         {running && (
           <a href={washer.href} className="hs-spot" aria-label={`Washer, ${left} minutes left`} data-laundrycard="">
             <title>{`Washer, ${left} min left`}</title>
-            <rect x="1474" y="1186" width="79" height="78" fill="#3A3A3E" />
+            <rect x="1520" y="1194" width="80" height="87" fill="#3A3A3E" />
             <g className="hs-wash">
-              <image href="/scene/washer.webp" x="1474" y="1186" width="79" height="78" />
-              <path className="hs-drum" d="M1498 1228 a14 14 0 0 1 28 0" fill="none" stroke="#FFFFFF" strokeOpacity=".55" strokeWidth="4" strokeLinecap="round" />
+              <image href="/scene/washer.webp" x="1520" y="1194" width="80" height="87" />
+              <path className="hs-drum" d="M1546 1240 a14 14 0 0 1 28 0" fill="none" stroke="#FFFFFF" strokeOpacity=".55" strokeWidth="4" strokeLinecap="round" />
             </g>
-            {[1500, 1512, 1524].map((cx, i) => (
-              <circle key={cx} className="hs-bub" cx={cx} cy="1186" r={5 - i * 0.7} fill="#FFFFFF" style={{ animationDelay: `-${(i * 0.8).toFixed(1)}s` }} />
+            {[1548, 1560, 1572].map((cx, i) => (
+              <circle key={cx} className="hs-bub" cx={cx} cy="1194" r={5 - i * 0.7} fill="#FFFFFF" style={{ animationDelay: `-${(i * 0.8).toFixed(1)}s` }} />
             ))}
-            <rect x="1472" y="1190" width="84" height="30" rx="15" fill="#2F6F6A" stroke="#FFFDF6" strokeWidth="3" />
-            <text x="1514" y="1212" textAnchor="middle" fontFamily="Fredoka, Nunito, sans-serif" fontWeight="600" fontSize="20" fill="#FFFFFF">
+            <rect x="1518" y="1200" width="84" height="30" rx="15" fill="#2F6F6A" stroke="#FFFDF6" strokeWidth="3" />
+            <text x="1560" y="1222" textAnchor="middle" fontFamily="Fredoka, Nunito, sans-serif" fontWeight="600" fontSize="20" fill="#FFFFFF">
               {left} min
             </text>
           </a>
@@ -179,15 +179,15 @@ export function HouseSceneView({ spots, pets, washer, dryer = null, weather = nu
         {drying && (
           <a href={dryer.href} className="hs-spot" aria-label={`Dryer, ${dryLeft} minutes left`} data-laundrycard="">
             <title>{`Dryer, ${dryLeft} min left`}</title>
-            <rect x="1474" y="1106" width="79" height="82" fill="#3A3A3E" />
+            <rect x="1520" y="1105" width="80" height="91" fill="#3A3A3E" />
             <g className="hs-wash" style={{ animationDuration: ".45s" }}>
-              <image href="/scene/dryer.webp" x="1474" y="1106" width="79" height="82" />
+              <image href="/scene/dryer.webp" x="1520" y="1105" width="80" height="91" />
             </g>
-            {[1496, 1513, 1530].map((x, i) => (
+            {[1542, 1559, 1576].map((x, i) => (
               <path key={x} className="hs-heat" d={`M${x} 1104 q-4 -5 0 -10 q4 -5 0 -10`} fill="none" stroke="#FFD9A0" strokeWidth="3" strokeLinecap="round" style={{ animationDelay: `-${(i * 0.6).toFixed(1)}s` }} />
             ))}
-            <rect x="1472" y="1110" width="84" height="30" rx="15" fill="#9A5B2E" stroke="#FFFDF6" strokeWidth="3" />
-            <text x="1514" y="1132" textAnchor="middle" fontFamily="Fredoka, Nunito, sans-serif" fontWeight="600" fontSize="20" fill="#FFFFFF">
+            <rect x="1518" y="1110" width="84" height="30" rx="15" fill="#9A5B2E" stroke="#FFFDF6" strokeWidth="3" />
+            <text x="1560" y="1132" textAnchor="middle" fontFamily="Fredoka, Nunito, sans-serif" fontWeight="600" fontSize="20" fill="#FFFFFF">
               {dryLeft} min
             </text>
           </a>

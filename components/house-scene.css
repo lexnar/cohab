@@ -128,7 +128,7 @@
 @keyframes hs-smoke{0%{transform:translate(0,0) scale(.6);opacity:0}15%{opacity:.7}100%{transform:translate(70px,-120px) scale(2.4);opacity:0}}
 .hs-wash{animation:hs-wash .3s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}
 @keyframes hs-wash{0%,100%{transform:translate(0,0)}50%{transform:translate(2px,-1px)}}
-.hs-drum{animation:hs-drum 1.2s linear infinite;transform-origin:1512px 1228px}
+.hs-drum{animation:hs-drum 1.2s linear infinite;transform-origin:1560px 1240px}
 @keyframes hs-drum{to{transform:rotate(360deg)}}
 .hs-bub{animation:hs-bub 2.4s ease-in infinite;opacity:0}
 @keyframes hs-bub{0%{transform:translateY(0);opacity:0}20%{opacity:.9}100%{transform:translateY(-40px);opacity:0}}

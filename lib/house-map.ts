@@ -18,7 +18,7 @@ export const TANK_SPOTS: TankSpot[] = [
 ];
 
 export const CAT_ROOM = { x: 425, y: 338, w: 420, h: 330 };
-export const LAUNDRY = { x: 1470, y: 1102, w: 176, h: 165 };
+export const LAUNDRY = { x: 1512, y: 1100, w: 96, h: 186 }; // the stacked washer and dryer
 export const LAUNDRY_CROP: [number, number, number, number] = [1440, 1086, 440, 262];
 
 // A card header crop centred on a spot, kept inside the painting.
