@@ -26,13 +26,13 @@ export default async function PetsPage() {
 
   // Where each pet sits in its painted room (painting coordinates), for the beta crew scenes.
   const SPOTS: Record<string, Omit<CrewMember, "key" | "name" | "href" | "waiting">> = {
-    prophet: { pose: "stand", x: 1118, floor: 1093, size: 230 },
-    jude: { pose: "stand", x: 1372, floor: 1095, size: 168 },
-    helly: { pose: "sit", x: 1858, floor: 622, size: 74 },
-    yittle: { pose: "sit", x: 1977, floor: 533, size: 70 },
-    kitten: { pose: "sit", x: 1856, floor: 719, size: 84 },
-    bobbit: { pose: "sit", x: 1972, floor: 721, size: 86 },
-    patch: { pose: "sleep", x: 2040, floor: 702, size: 92, tagAbove: true },
+    prophet: { pose: "stand", x: 560, floor: 1008, size: 190 },
+    jude: { pose: "stand", x: 850, floor: 1010, size: 140 },
+    helly: { pose: "sit", x: 662, floor: 511, size: 70 },
+    yittle: { pose: "sit", x: 792, floor: 469, size: 64 },
+    kitten: { pose: "sit", x: 520, floor: 650, size: 80, tagAbove: true },
+    bobbit: { pose: "sit", x: 772, floor: 652, size: 82, tagAbove: true },
+    patch: { pose: "sleep", x: 640, floor: 657, size: 86, tagAbove: true },
   };
   const member = (key: string): CrewMember | null => {
     const p = individuals.find((q) => q.name.toLowerCase() === key);
@@ -89,8 +89,8 @@ export default async function PetsPage() {
 
       {beta && (dogs.length > 0 || catMembers.length > 0) && (
         <div className="crewscenes">
-          {dogs.length > 0 && <CrewScene title="The dogs" crop={[1040, 742, 620, 404]} members={dogs} />}
-          {catMembers.length > 0 && <CrewScene title="The cats" crop={[1785, 376, 460, 384]} members={catMembers} />}
+          {dogs.length > 0 && <CrewScene title="The dogs" crop={[430, 700, 600, 360]} members={dogs} />}
+          {catMembers.length > 0 && <CrewScene title="The cats" crop={[425, 335, 420, 330]} members={catMembers} />}
         </div>
       )}
       {beta && <PetCards data={petCardData(house.chores, pets)} />}

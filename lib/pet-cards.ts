@@ -1,4 +1,5 @@
 import type { ChoreState, Pet, Tank } from "@/lib/home";
+import { TANK_SPOTS, cropAround } from "@/lib/house-map";
 import { choreLabel } from "@/lib/home";
 
 // What a pet's quick card needs: who they are and today's care, small enough to send to the
@@ -67,13 +68,13 @@ export type TankCardData = {
   status: { text: string; calm: boolean };
 };
 
-const TANK_CROPS: { match: RegExp; crop: [number, number, number, number] }[] = [
-  { match: /\b60\b|breeder/i, crop: [1195, 422, 520, 300] },
-  { match: /\b33\b|long/i, crop: [1263, 787, 520, 300] },
-  { match: /\b24\b|lifegard/i, crop: [1901, 1104, 520, 300] },
-];
-
 export function tankCardData(chores: ChoreState[], tanks: Tank[], label: (d: string | null) => string): TankCardData[] {
+  // Same spot assignment as the house: each spot goes to the first tank whose name matches.
+  const spotOf = new Map<string, (typeof TANK_SPOTS)[number]>();
+  for (const sp of TANK_SPOTS) {
+    const t = tanks.find((k) => !spotOf.has(k.id) && sp.match.test(k.name));
+    if (t) spotOf.set(t.id, sp);
+  }
   return tanks.map((t) => {
     const fed = chores.find((c) => c.details?.action === "fed" && c.details?.area === t.area);
     const care = chores.filter((c) => c.tank_id === t.id);
@@ -90,7 +91,7 @@ export function tankCardData(chores: ChoreState[], tanks: Tank[], label: (d: str
       name: t.name,
       facts: [t.gallons ? `${t.gallons} gal` : "", t.area, t.stand ? `on the ${t.stand}` : ""].filter(Boolean).join(" · "),
       stock: t.stock ?? [],
-      crop: TANK_CROPS.find((k) => k.match.test(t.name))?.crop ?? null,
+      crop: (() => { const sp = spotOf.get(t.id); return sp ? cropAround(sp.x, sp.y, sp.w, sp.h) : null; })(),
       tasks,
       status: !tasks.length ? { text: "No care set up", calm: true } : waiting.length ? { text: waiting.length === 1 ? waiting[0].label : `${waiting.length} to do`, calm: false } : { text: "All good", calm: true },
     };

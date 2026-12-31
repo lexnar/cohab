@@ -6,19 +6,30 @@ import { useRouter } from "next/navigation";
 import { PET_ART } from "./house-scene-art";
 import { HouseWeather, WeatherTag, useWeatherLook, type SceneWeather } from "./house-weather";
 
-export type SceneSpot = { x: number; y: number; w: number; h: number; href: string; label: string; card?: string; status?: { text: string; calm: boolean } };
+export type SceneSpot = { x: number; y: number; w: number; h: number; href: string; label: string; card?: string; status?: { text: string; calm: boolean }; big?: boolean };
 
-const WIDE = "500 40 2020 1409"; // the house plus a little yard, for wide screens
-const TALL = "1040 130 1220 1314"; // the three floors and the roof with a little sky, for phones
-const GLOWS: [number, number, number][] = [[1188, 881, 60], [1410, 808, 55], [1592, 575, 42], [1693, 598, 40], [1862, 850, 42], [1955, 850, 42], [722, 930, 50], [1890, 1150, 48], [965, 925, 36], [1475, 400, 46]];
+const WIDE = "30 30 2516 1392"; // the whole painting inside its paper edge, for wide screens
+const PAN = "150 30 2330 1392"; // phones: full height, swipe sideways across the house
+const PAN_START = 1000; // where the phone view opens (living room and front door)
+const GLOWS: [number, number, number][] = [[980, 838, 44], [1135, 728, 38], [1060, 452, 30], [1832, 792, 26], [1868, 792, 26], [1935, 786, 26], [665, 1168, 40], [715, 356, 32], [1945, 378, 30], [1170, 390, 30]];
 
 // A small tag over a tank saying how it's doing. Calm green when nothing is waiting, warm amber
 // when something is (never red).
 function statusTag(s: SceneSpot) {
   const st = s.status!;
+  // Small tanks sit close together, so they get just the dot.
+  if (!s.big) {
+    const cx = s.x + s.w / 2, cy = s.y - 18;
+    return (
+      <g className="hs-tag" aria-hidden>
+        <circle cx={cx} cy={cy} r={15} fill="#FFFDF6" stroke="#3a2e25" strokeWidth={3} />
+        <circle cx={cx} cy={cy} r={8} fill={st.calm ? "#6FA86A" : "#E2A341"} />
+      </g>
+    );
+  }
   const fs = 34;
   const w = Math.round(st.text.length * fs * 0.52 + 74);
-  const x = Math.min(Math.max(s.x + s.w / 2 - w / 2, 1052), 2248 - w); // stay inside the phone view
+  const x = Math.min(Math.max(s.x + s.w / 2 - w / 2, 170), 2460 - w);
   const y = s.y - 58;
   return (
     <g className="hs-tag" aria-hidden>
@@ -39,6 +50,7 @@ type Run = { endsAt: string; href: string } | null;
 
 export function HouseSceneView({ spots, pets, washer, dryer = null, weather = null }: { spots: SceneSpot[]; pets: Record<string, { href: string; label: string } | null>; washer: Run; dryer?: Run; weather?: SceneWeather }) {
   const box = useRef<HTMLDivElement>(null);
+  const pan = useRef<HTMLDivElement>(null);
   const [narrow, setNarrow] = useState(true);
   const [size, setSize] = useState({ w: 400, h: 430 });
   const look = useWeatherLook(weather);
@@ -65,6 +77,15 @@ export function HouseSceneView({ spots, pets, washer, dryer = null, weather = nu
     return () => ro.disconnect();
   }, []);
 
+  useEffect(() => {
+    const el = pan.current;
+    if (!el || !narrow) return;
+    const [, , vw, vh] = PAN.split(" ").map(Number);
+    const unit = el.clientHeight / vh; // screen px per painting unit
+    el.scrollLeft = Math.max(0, (PAN_START - 150) * unit - el.clientWidth / 2 + 260 * unit);
+    void vw;
+  }, [narrow, size.h]);
+
   const [dryLeft, setDryLeft] = useState<number | null>(null);
   useEffect(() => {
     if (!dryer) return;
@@ -88,11 +109,12 @@ export function HouseSceneView({ spots, pets, washer, dryer = null, weather = nu
     };
   }, [washer]);
 
-  const viewBox = narrow ? TALL : WIDE;
-  // What part of the painting is actually on screen ("slice" crops the top when the box is wide).
+  const viewBox = narrow ? PAN : WIDE;
+  // What part of the painting is on screen, so the sun and moon land in sky you can see. Phones
+  // scroll sideways, so aim for the stretch the view opens on.
   const [vx, vy, vw, vh] = viewBox.split(" ").map(Number);
   const k = Math.max(size.w / vw, size.h / vh) || 1;
-  const visible = { x: vx + (vw - size.w / k) / 2, y: vy + vh - size.h / k, w: size.w / k, h: size.h / k };
+  const visible = narrow ? { x: 700, y: vy, w: 1300, h: vh } : { x: vx + (vw - size.w / k) / 2, y: vy + vh - size.h / k, w: size.w / k, h: size.h / k };
   const running = washer && left !== null && left > 0;
   const drying = dryer && dryLeft !== null && dryLeft > 0;
   const petGroup = (name: string) => {
@@ -109,8 +131,9 @@ export function HouseSceneView({ spots, pets, washer, dryer = null, weather = nu
   };
 
   return (
-    <div ref={box} className="housescene">
-      <svg viewBox={viewBox} preserveAspectRatio="xMidYMax slice" role="group" aria-label="Your house. Tap a pet, a tank or the cat room.">
+    <div ref={box} className={`housescene${narrow ? " pan" : ""}`}>
+      <div ref={pan} className="hs-pan">
+      <svg viewBox={viewBox} preserveAspectRatio={narrow ? "xMinYMid meet" : "xMidYMid slice"} role="group" aria-label="Your house. Tap a pet, a tank, the washer or the cat room.">
         <defs>
           <radialGradient id="hs-lamp">
             <stop offset="0" stopColor="#FFE7A8" stopOpacity=".75" />
@@ -129,26 +152,26 @@ export function HouseSceneView({ spots, pets, washer, dryer = null, weather = nu
         </g>
         <g filter="url(#hs-soft)" aria-hidden>
           {[0, 1, 2, 3].map((i) => (
-            <circle key={i} className="hs-smoke" cx="2000" cy="160" r="16" fill="#E9E4EE" style={{ animationDelay: `-${(i * 1.6).toFixed(1)}s` }} />
+            <circle key={i} className="hs-smoke" cx="1672" cy="92" r="16" fill="#E9E4EE" style={{ animationDelay: `-${(i * 1.6).toFixed(1)}s` }} />
           ))}
         </g>
         <a href="#laundry" className="hs-spot" aria-label="Washer and dryer: laundry" data-laundrycard="">
           <title>Washer and dryer</title>
-          <rect className="hs-hit" x="1872" y="1236" width="198" height="114" rx="10" />
+          <rect className="hs-hit" x="1470" y="1102" width="176" height="165" rx="10" />
         </a>
         {running && (
           <a href={washer.href} className="hs-spot" aria-label={`Washer, ${left} minutes left`} data-laundrycard="">
             <title>{`Washer, ${left} min left`}</title>
-            <rect x="1896" y="1238" width="88" height="111" fill="#E8E2D6" />
+            <rect x="1474" y="1186" width="79" height="78" fill="#3A3A3E" />
             <g className="hs-wash">
-              <image href="/scene/washer.png" x="1896" y="1238" width="88" height="111" />
-              <path className="hs-drum" d="M1925 1296 a16 16 0 0 1 32 0" fill="none" stroke="#FFFFFF" strokeOpacity=".55" strokeWidth="4" strokeLinecap="round" />
+              <image href="/scene/washer.webp" x="1474" y="1186" width="79" height="78" />
+              <path className="hs-drum" d="M1498 1228 a14 14 0 0 1 28 0" fill="none" stroke="#FFFFFF" strokeOpacity=".55" strokeWidth="4" strokeLinecap="round" />
             </g>
-            {[1930, 1945, 1958].map((cx, i) => (
-              <circle key={cx} className="hs-bub" cx={cx} cy="1236" r={5 - i * 0.7} fill="#FFFFFF" style={{ animationDelay: `-${(i * 0.8).toFixed(1)}s` }} />
+            {[1500, 1512, 1524].map((cx, i) => (
+              <circle key={cx} className="hs-bub" cx={cx} cy="1186" r={5 - i * 0.7} fill="#FFFFFF" style={{ animationDelay: `-${(i * 0.8).toFixed(1)}s` }} />
             ))}
-            <rect x="1886" y="1245" width="88" height="34" rx="17" fill="#2F6F6A" stroke="#FFFDF6" strokeWidth="3" />
-            <text x="1930" y="1269" textAnchor="middle" fontFamily="Fredoka, Nunito, sans-serif" fontWeight="600" fontSize="22" fill="#FFFFFF">
+            <rect x="1472" y="1190" width="84" height="30" rx="15" fill="#2F6F6A" stroke="#FFFDF6" strokeWidth="3" />
+            <text x="1514" y="1212" textAnchor="middle" fontFamily="Fredoka, Nunito, sans-serif" fontWeight="600" fontSize="20" fill="#FFFFFF">
               {left} min
             </text>
           </a>
@@ -156,15 +179,15 @@ export function HouseSceneView({ spots, pets, washer, dryer = null, weather = nu
         {drying && (
           <a href={dryer.href} className="hs-spot" aria-label={`Dryer, ${dryLeft} minutes left`} data-laundrycard="">
             <title>{`Dryer, ${dryLeft} min left`}</title>
-            <rect x="1979" y="1241" width="87" height="106" fill="#D9D3C8" />
+            <rect x="1474" y="1106" width="79" height="82" fill="#3A3A3E" />
             <g className="hs-wash" style={{ animationDuration: ".45s" }}>
-              <image href="/scene/dryer.webp" x="1979" y="1241" width="87" height="106" />
+              <image href="/scene/dryer.webp" x="1474" y="1106" width="79" height="82" />
             </g>
-            {[2004, 2022, 2040].map((x, i) => (
-              <path key={x} className="hs-heat" d={`M${x} 1232 q-6 -10 0 -20 q6 -10 0 -20`} fill="none" stroke="#FFD9A0" strokeWidth="3" strokeLinecap="round" style={{ animationDelay: `-${(i * 0.6).toFixed(1)}s` }} />
+            {[1496, 1513, 1530].map((x, i) => (
+              <path key={x} className="hs-heat" d={`M${x} 1104 q-4 -5 0 -10 q4 -5 0 -10`} fill="none" stroke="#FFD9A0" strokeWidth="3" strokeLinecap="round" style={{ animationDelay: `-${(i * 0.6).toFixed(1)}s` }} />
             ))}
-            <rect x="1981" y="1245" width="82" height="34" rx="17" fill="#9A5B2E" stroke="#FFFDF6" strokeWidth="3" />
-            <text x="2022" y="1269" textAnchor="middle" fontFamily="Fredoka, Nunito, sans-serif" fontWeight="600" fontSize="22" fill="#FFFFFF">
+            <rect x="1472" y="1110" width="84" height="30" rx="15" fill="#9A5B2E" stroke="#FFFDF6" strokeWidth="3" />
+            <text x="1514" y="1132" textAnchor="middle" fontFamily="Fredoka, Nunito, sans-serif" fontWeight="600" fontSize="20" fill="#FFFFFF">
               {dryLeft} min
             </text>
           </a>
@@ -184,6 +207,7 @@ export function HouseSceneView({ spots, pets, washer, dryer = null, weather = nu
         {petGroup("prophet")}
         {petGroup("jude")}
       </svg>
+      </div>
       <WeatherTag look={look} />
     </div>
   );

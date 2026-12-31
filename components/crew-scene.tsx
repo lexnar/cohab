@@ -58,17 +58,17 @@ export function CrewScene({ title, crop, members }: { title: string; crop: [numb
 }
 
 // Each pet's portrait on their own page: their room, and where they sit in it, large.
-const LIVING: [number, number, number, number] = [1040, 742, 620, 404];
-const CATROOM: [number, number, number, number] = [1785, 376, 460, 384];
-const BEDROOM: [number, number, number, number] = [1040, 330, 720, 400];
+export const LIVING: [number, number, number, number] = [430, 700, 600, 345];
+export const CATROOM: [number, number, number, number] = [425, 335, 420, 330];
+const BEDROOM: [number, number, number, number] = [855, 335, 585, 330];
 export const PORTRAITS: Record<string, { crop: [number, number, number, number]; x: number; floor: number; size: number }> = {
-  prophet: { crop: LIVING, x: 1300, floor: 1104, size: 360 },
-  jude: { crop: LIVING, x: 1330, floor: 1106, size: 300 },
-  patch: { crop: LIVING, x: 1370, floor: 1104, size: 250 },
-  helly: { crop: CATROOM, x: 1960, floor: 732, size: 210 },
-  bobbit: { crop: CATROOM, x: 1950, floor: 732, size: 216 },
-  yittle: { crop: BEDROOM, x: 1450, floor: 726, size: 236 },
-  kitten: { crop: BEDROOM, x: 1450, floor: 726, size: 230 },
+  prophet: { crop: LIVING, x: 830, floor: 1042, size: 300 },
+  jude: { crop: LIVING, x: 850, floor: 1042, size: 256 },
+  patch: { crop: LIVING, x: 860, floor: 1040, size: 214 },
+  helly: { crop: CATROOM, x: 700, floor: 662, size: 180 },
+  bobbit: { crop: CATROOM, x: 690, floor: 662, size: 185 },
+  yittle: { crop: BEDROOM, x: 1180, floor: 664, size: 195 },
+  kitten: { crop: BEDROOM, x: 1180, floor: 664, size: 190 },
 };
 
 export function PetPortrait({ artKey, children }: { artKey: string; children: React.ReactNode }) {

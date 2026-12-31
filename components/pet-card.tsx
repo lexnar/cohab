@@ -7,6 +7,7 @@ import { logPetTask } from "@/app/actions";
 import { clearCountdown } from "@/app/countdown-actions";
 import { handToApp } from "@/lib/in-app";
 import type { LaundryCardData } from "@/lib/laundry";
+import { LAUNDRY_CROP } from "@/lib/house-map";
 import type { PetCardData, TankCardData } from "@/lib/pet-cards";
 import { PetPortrait, PORTRAITS } from "./crew-scene";
 
@@ -279,7 +280,7 @@ function LaundryCard({ laundry, from, onClosed }: { laundry: LaundryCardData; fr
     router.refresh();
   };
   const runs = laundry.running.filter((r) => !cleared[r.id]);
-  const c = [1760, 1140, 480, 262];
+  const c = LAUNDRY_CROP;
   return (
     <Frame sheet={sheet} shade={shade} closeBtn={closeBtn} close={close} titleId="laundrycard">
       <div className="tankportrait" style={{ aspectRatio: `${c[2]} / ${c[3]}`, backgroundSize: `${(2576 / c[2]) * 100}% auto`, backgroundPosition: `${(c[0] / (2576 - c[2])) * 100}% ${(c[1] / (1449 - c[3])) * 100}%` }}>
