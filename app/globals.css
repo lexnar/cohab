@@ -625,3 +625,6 @@ html[data-cozy="true"] .tweak {
   .app.has-hero .nav a { min-height: 58px; }
   .app.has-hero .brand { width: 48px; height: 48px; }
 }
+.househero .housescene.portrait .hs-pan { overflow: hidden; }
+.househero .housescene.portrait { padding-bottom: calc(86px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+.househero:has(.housescene.portrait) .hero-more { display: none; }

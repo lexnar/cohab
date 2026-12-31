@@ -10,20 +10,28 @@ export type SceneSpot = { x: number; y: number; w: number; h: number; href: stri
 
 const WIDE = "30 30 2516 1392"; // the whole painting inside its paper edge, for wide screens
 const PAN = "150 30 2330 1392"; // phones: full height, swipe sideways across the house
-const PAN_START = 1000; // where the phone view opens (living room and front door)
+const PAN_START = 1000;
+// Upright phones: the left half of each floor on top, the right half below. Each floor is cut
+// where its rooms meet (bedroom | bathroom, between the two dining room tanks, secret room | laundry).
+const SPLIT_LEFT = "0,0 1445,0 1445,700 1428,700 1428,1062 1465,1062 1465,1449 0,1449";
+const SPLIT_RIGHT = "1445,0 2576,0 2576,1449 1465,1449 1465,1062 1428,1062 1428,700 1445,700";
+const SPLIT_DX = 1250; // the right half is centred under the left
+const SPLIT_DY = 1469;
+const PORTRAIT = "40 0 1425 2918"; // where the phone view opens (living room and front door)
 const GLOWS: [number, number, number][] = [[980, 838, 44], [1135, 728, 38], [1060, 452, 30], [1832, 792, 26], [1868, 792, 26], [1935, 786, 26], [665, 1168, 40], [715, 356, 32], [1945, 378, 30], [1170, 390, 30]];
 
 // A small tag over a tank saying how it's doing. Calm green when nothing is waiting, warm amber
 // when something is (never red).
-function statusTag(s: SceneSpot) {
+function statusTag(s: SceneSpot, k = 1) {
   const st = s.status!;
-  // Small tanks sit close together, so they get just the dot.
-  if (!s.big) {
-    const cx = s.x + s.w / 2, cy = s.y - 18;
+  // Small tanks sit close together, so they get just the dot (every tank does on upright
+  // phones, where words could straddle the cut between halves).
+  if (!s.big || k !== 1) {
+    const cx = s.x + s.w / 2, cy = s.y - 18 * k;
     return (
       <g className="hs-tag" aria-hidden>
-        <circle cx={cx} cy={cy} r={15} fill="#FFFDF6" stroke="#3a2e25" strokeWidth={3} />
-        <circle cx={cx} cy={cy} r={8} fill={st.calm ? "#6FA86A" : "#E2A341"} />
+        <circle cx={cx} cy={cy} r={15 * k} fill="#FFFDF6" stroke="#3a2e25" strokeWidth={3} />
+        <circle cx={cx} cy={cy} r={8 * k} fill={st.calm ? "#6FA86A" : "#E2A341"} />
       </g>
     );
   }
@@ -111,14 +119,17 @@ export function HouseSceneView({ hero = false, spots, pets, washer, dryer = null
 
   // Full-screen house: the whole painting fits (nothing cropped), shifted right so the floating
   // nav rail sits over paper instead of over the garage.
+  // Tall screens (phones held upright): cut the house down the middle and stack the right half
+  // under the left, so every room fits without scrolling sideways.
+  const portrait = hero && narrow && size.h > size.w * 1.15;
   const railPx = hero && size.w >= 900 ? 118 : 0;
   const railUnits = railPx ? Math.round((railPx * 2576) / Math.max(1, size.w - railPx)) : 0;
-  const viewBox = narrow ? PAN : hero ? `${-railUnits} 0 ${2576 + railUnits} 1449` : WIDE;
+  const viewBox = portrait ? PORTRAIT : narrow ? PAN : hero ? `${-railUnits} 0 ${2576 + railUnits} 1449` : WIDE;
   // What part of the painting is on screen, so the sun and moon land in sky you can see. Phones
   // scroll sideways, so aim for the stretch the view opens on.
   const [vx, vy, vw, vh] = viewBox.split(" ").map(Number);
   const k = Math.max(size.w / vw, size.h / vh) || 1;
-  const visible = narrow ? { x: 700, y: vy, w: 1300, h: vh } : hero ? { x: 0, y: 0, w: 2576, h: 1449 } : { x: vx + (vw - size.w / k) / 2, y: vy + vh - size.h / k, w: size.w / k, h: size.h / k };
+  const visible = portrait ? { x: 40, y: 0, w: 1400, h: 1449 } : narrow ? { x: 700, y: vy, w: 1300, h: vh } : hero ? { x: 0, y: 0, w: 2576, h: 1449 } : { x: vx + (vw - size.w / k) / 2, y: vy + vh - size.h / k, w: size.w / k, h: size.h / k };
   const running = washer && left !== null && left > 0;
   const drying = dryer && dryLeft !== null && dryLeft > 0;
   const petGroup = (name: string) => {
@@ -134,19 +145,8 @@ export function HouseSceneView({ hero = false, spots, pets, washer, dryer = null
     );
   };
 
-  return (
-    <div ref={box} className={`housescene${narrow ? " pan" : ""}`}>
-      <div ref={pan} className="hs-pan">
-      <svg viewBox={viewBox} preserveAspectRatio={narrow ? "xMinYMid meet" : hero ? "xMidYMid meet" : "xMidYMid slice"} role="group" aria-label="Your house. Tap a pet, a tank, the washer or the cat room.">
-        <defs>
-          <radialGradient id="hs-lamp">
-            <stop offset="0" stopColor="#FFE7A8" stopOpacity=".75" />
-            <stop offset="1" stopColor="#FFE7A8" stopOpacity="0" />
-          </radialGradient>
-          <filter id="hs-soft">
-            <feGaussianBlur stdDeviation="5" />
-          </filter>
-        </defs>
+  const scene = (
+      <>
         <image href="/scene/house.webp" x="0" y="0" width="2576" height="1449" />
         <HouseWeather look={look} visible={visible} />
         <g style={{ mixBlendMode: "screen" }} aria-hidden>
@@ -200,7 +200,7 @@ export function HouseSceneView({ hero = false, spots, pets, washer, dryer = null
           <a key={s.label} href={s.href} className="hs-spot" aria-label={s.status ? `${s.label}: ${s.status.text}` : s.label} data-tankcard={s.card} data-littercard={s.litter}>
             <title>{s.label}</title>
             <rect className="hs-hit" x={s.x} y={s.y} width={s.w} height={s.h} rx="10" />
-            {s.status && statusTag(s)}
+            {s.status && statusTag(s, portrait ? 1.7 : 1)}
           </a>
         ))}
         {petGroup("kitten")}
@@ -210,6 +210,36 @@ export function HouseSceneView({ hero = false, spots, pets, washer, dryer = null
         {petGroup("patch")}
         {petGroup("prophet")}
         {petGroup("jude")}
+      </>
+  );
+
+  return (
+    <div ref={box} className={`housescene${narrow && !portrait ? " pan" : ""}${portrait ? " portrait" : ""}`}>
+      <div ref={pan} className="hs-pan">
+      <svg viewBox={viewBox} preserveAspectRatio={portrait ? "xMidYMid meet" : narrow ? "xMinYMid meet" : hero ? "xMidYMid meet" : "xMidYMid slice"} role="group" aria-label="Your house. Tap a pet, a tank, the washer or the cat room.">
+        <defs>
+          <radialGradient id="hs-lamp">
+            <stop offset="0" stopColor="#FFE7A8" stopOpacity=".75" />
+            <stop offset="1" stopColor="#FFE7A8" stopOpacity="0" />
+          </radialGradient>
+          <filter id="hs-soft">
+            <feGaussianBlur stdDeviation="5" />
+          </filter>
+        </defs>
+        {portrait ? (
+          <>
+            <defs>
+              <clipPath id="hs-split-l"><polygon points={SPLIT_LEFT} /></clipPath>
+              <clipPath id="hs-split-r"><polygon points={SPLIT_RIGHT} /></clipPath>
+            </defs>
+            <g clipPath="url(#hs-split-l)">{scene}</g>
+            <g transform={`translate(${-SPLIT_DX} ${SPLIT_DY})`}>
+              <g clipPath="url(#hs-split-r)">{scene}</g>
+            </g>
+          </>
+        ) : (
+          scene
+        )}
       </svg>
       </div>
       <WeatherTag look={look} />

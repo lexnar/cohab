@@ -62,9 +62,9 @@ export const LIVING: [number, number, number, number] = [430, 700, 600, 345];
 export const CATROOM: [number, number, number, number] = [425, 335, 420, 330];
 const BEDROOM: [number, number, number, number] = [855, 335, 585, 330];
 export const PORTRAITS: Record<string, { crop: [number, number, number, number]; x: number; floor: number; size: number }> = {
-  prophet: { crop: LIVING, x: 830, floor: 1042, size: 300 },
-  jude: { crop: LIVING, x: 850, floor: 1042, size: 256 },
-  patch: { crop: LIVING, x: 860, floor: 1040, size: 214 },
+  prophet: { crop: LIVING, x: 740, floor: 1042, size: 300 },
+  jude: { crop: LIVING, x: 750, floor: 1042, size: 256 },
+  patch: { crop: LIVING, x: 760, floor: 1040, size: 214 },
   helly: { crop: CATROOM, x: 700, floor: 662, size: 180 },
   bobbit: { crop: CATROOM, x: 690, floor: 662, size: 185 },
   yittle: { crop: BEDROOM, x: 1180, floor: 664, size: 195 },
