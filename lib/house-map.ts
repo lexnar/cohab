@@ -18,6 +18,12 @@ export const TANK_SPOTS: TankSpot[] = [
 ];
 
 export const CAT_ROOM = { x: 425, y: 338, w: 420, h: 330 };
+export const CAT_ROOM_CROP: [number, number, number, number] = [425, 335, 420, 330];
+// Litter boxes: x, y, w, h.
+export const LITTER_SPOTS: { entry: [number, number, number, number]; catroom: [number, number, number, number] } = {
+  entry: [1022, 936, 66, 66],
+  catroom: [452, 602, 192, 64],
+};
 export const LAUNDRY = { x: 1512, y: 1100, w: 96, h: 186 }; // the stacked washer and dryer
 export const LAUNDRY_CROP: [number, number, number, number] = [1440, 1086, 440, 262];
 

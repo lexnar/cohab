@@ -2,11 +2,11 @@ import { createClient } from "@/lib/supabase/server";
 import type { Pet, Tank } from "@/lib/home";
 import { HouseSceneView, type SceneSpot } from "./house-scene-view";
 import { loadWeather } from "@/lib/weather";
-import { CAT_ROOM, TANK_SPOTS } from "@/lib/house-map";
+import { CAT_ROOM, LITTER_SPOTS, TANK_SPOTS } from "@/lib/house-map";
 
 // The painted house on Home: pets wander their rooms, the washer and dryer run while a load is
 // going, and the pets, tanks and rooms are tappable. Positions live in lib/house-map.ts.
-export async function HouseScene({ homeId, pets, tanks, tankStatus = {} }: { homeId: string; pets: Pet[]; tanks: Tank[]; tankStatus?: Record<string, { text: string; calm: boolean }> }) {
+export async function HouseScene({ homeId, pets, tanks, tankStatus = {}, litterStatus = {} }: { homeId: string; pets: Pet[]; tanks: Tank[]; tankStatus?: Record<string, { text: string; calm: boolean }>; litterStatus?: Record<string, { text: string; calm: boolean }> }) {
   const supabase = await createClient();
   const wx = await loadWeather(homeId);
   const { data: cds } = await supabase
@@ -30,6 +30,11 @@ export async function HouseScene({ homeId, pets, tanks, tankStatus = {} }: { hom
     spots.push({ x: t.x, y: t.y, w: t.w, h: t.h, href: `/tank/${tank.id}`, label: `${tank.name}, ${t.where}`, card: tank.id, status: tankStatus[tank.id], big: t.big });
   }
   spots.unshift({ ...CAT_ROOM, href: "/pets/cats", label: "The cat room" });
+  for (const key of ["entry", "catroom"] as const) {
+    if (!litterStatus[key]) continue;
+    const [x, y, w, h] = LITTER_SPOTS[key];
+    spots.push({ x, y, w, h, href: "/pets/cats", label: key === "entry" ? "Foyer litter box" : "Cat room litter boxes", litter: key, status: litterStatus[key] });
+  }
 
   const petLinks: Record<string, { href: string; label: string } | null> = {};
   for (const n of ["prophet", "jude", "patch", "bobbit", "yittle", "kitten", "helly"]) {

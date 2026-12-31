@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { PET_ART } from "./house-scene-art";
 import { HouseWeather, WeatherTag, useWeatherLook, type SceneWeather } from "./house-weather";
 
-export type SceneSpot = { x: number; y: number; w: number; h: number; href: string; label: string; card?: string; status?: { text: string; calm: boolean }; big?: boolean };
+export type SceneSpot = { x: number; y: number; w: number; h: number; href: string; label: string; card?: string; status?: { text: string; calm: boolean }; big?: boolean; litter?: string };
 
 const WIDE = "30 30 2516 1392"; // the whole painting inside its paper edge, for wide screens
 const PAN = "150 30 2330 1392"; // phones: full height, swipe sideways across the house
@@ -193,7 +193,7 @@ export function HouseSceneView({ spots, pets, washer, dryer = null, weather = nu
           </a>
         )}
         {spots.map((s) => (
-          <a key={s.label} href={s.href} className="hs-spot" aria-label={s.status ? `${s.label}: ${s.status.text}` : s.label} data-tankcard={s.card}>
+          <a key={s.label} href={s.href} className="hs-spot" aria-label={s.status ? `${s.label}: ${s.status.text}` : s.label} data-tankcard={s.card} data-littercard={s.litter}>
             <title>{s.label}</title>
             <rect className="hs-hit" x={s.x} y={s.y} width={s.w} height={s.h} rx="10" />
             {s.status && statusTag(s)}

@@ -1,5 +1,5 @@
 import type { ChoreState, Pet, Tank } from "@/lib/home";
-import { TANK_SPOTS, cropAround } from "@/lib/house-map";
+import { LITTER_SPOTS, TANK_SPOTS, cropAround } from "@/lib/house-map";
 import { choreLabel } from "@/lib/home";
 
 // What a pet's quick card needs: who they are and today's care, small enough to send to the
@@ -96,4 +96,31 @@ export function tankCardData(chores: ChoreState[], tanks: Tank[], label: (d: str
       status: !tasks.length ? { text: "No care set up", calm: true } : waiting.length ? { text: waiting.length === 1 ? waiting[0].label : `${waiting.length} to do`, calm: false } : { text: "All good", calm: true },
     };
   });
+}
+
+// Litter boxes: the foyer box and the cat room boxes, each with the litter tasks for its room.
+export type LitterCardData = {
+  key: "entry" | "catroom";
+  title: string;
+  sub: string;
+  crop: [number, number, number, number];
+  tasks: TankCardTask[];
+  status: { text: string; calm: boolean };
+};
+
+export function litterCardData(chores: ChoreState[], rooms: { id: string; name: string }[], label: (d: string | null) => string): LitterCardData[] {
+  const roomName = new Map(rooms.map((r) => [r.id, r.name]));
+  const litter = chores.filter((c) => /litter|scoop/i.test(c.name));
+  const isEntry = (c: ChoreState) => /entry|foyer|front/i.test(`${c.room_id ? roomName.get(c.room_id) ?? "" : ""} ${c.name}`);
+  const groups: { key: LitterCardData["key"]; title: string; sub: string; crop: [number, number, number, number]; list: ChoreState[] }[] = [
+    { key: "entry", title: "Foyer litter box", sub: "By the front door", crop: cropAround(...LITTER_SPOTS.entry), list: litter.filter(isEntry) },
+    { key: "catroom", title: "Cat room litter", sub: "The cat room boxes", crop: cropAround(...LITTER_SPOTS.catroom), list: litter.filter((c) => !isEntry(c)) },
+  ];
+  return groups
+    .filter((g) => g.list.length)
+    .map((g) => {
+      const tasks = g.list.map((c) => ({ id: c.id, label: c.name.replace(/\s*·\s*(entryway|cat room)\b/i, ""), last: c.lastDone ? `Last done ${label(c.lastDone)}` : "Not done yet", due: c.due }));
+      const waiting = tasks.filter((t) => t.due);
+      return { key: g.key, title: g.title, sub: g.sub, crop: g.crop, tasks, status: waiting.length ? { text: waiting.length === 1 ? waiting[0].label : `${waiting.length} to do`, calm: false } : { text: "All good", calm: true } };
+    });
 }

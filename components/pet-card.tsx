@@ -8,28 +8,31 @@ import { clearCountdown } from "@/app/countdown-actions";
 import { handToApp } from "@/lib/in-app";
 import type { LaundryCardData } from "@/lib/laundry";
 import { LAUNDRY_CROP } from "@/lib/house-map";
-import type { PetCardData, TankCardData } from "@/lib/pet-cards";
+import type { LitterCardData, PetCardData, TankCardData } from "@/lib/pet-cards";
 import { PetPortrait, PORTRAITS } from "./crew-scene";
 
 // Quick cards for the pets. Anything on the page marked data-petcard="<name>" (the pets in the
 // house, the crew scenes) opens that pet's card instead of loading their page. The card grows
 // out of the spot that was tapped and shrinks back into it when closed. Their full page is one
 // tap away inside the card.
-type Opened = { kind: "pet" | "tank" | "laundry"; id: string; from: DOMRect };
+type Opened = { kind: "pet" | "tank" | "laundry" | "litter"; id: string; from: DOMRect };
 
-export function PetCards({ data, tanks = [], laundry = null }: { data: PetCardData[]; tanks?: TankCardData[]; laundry?: LaundryCardData | null }) {
+export function PetCards({ data, tanks = [], laundry = null, litter = [] }: { data: PetCardData[]; tanks?: TankCardData[]; laundry?: LaundryCardData | null; litter?: LitterCardData[] }) {
   const [open, setOpen] = useState<Opened | null>(null);
   const trigger = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
-      const el = (e.target as Element | null)?.closest?.("[data-petcard],[data-tankcard],[data-laundrycard]") as HTMLElement | null;
+      const el = (e.target as Element | null)?.closest?.("[data-petcard],[data-tankcard],[data-laundrycard],[data-littercard]") as HTMLElement | null;
       if (!el) return;
       let next: Opened | null = null;
       if (el.dataset.petcard) {
         const pet = data.find((p) => p.key === el.dataset.petcard);
         if (pet) next = { kind: "pet", id: pet.id, from: el.getBoundingClientRect() };
+      } else if (el.dataset.littercard) {
+        const box = litter.find((l) => l.key === el.dataset.littercard);
+        if (box) next = { kind: "litter", id: box.key, from: el.getBoundingClientRect() };
       } else if (el.dataset.laundrycard !== undefined) {
         if (laundry) next = { kind: "laundry", id: "laundry", from: el.getBoundingClientRect() };
       } else if (el.dataset.tankcard) {
@@ -43,13 +46,17 @@ export function PetCards({ data, tanks = [], laundry = null }: { data: PetCardDa
     };
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
-  }, [data, tanks, laundry]);
+  }, [data, tanks, laundry, litter]);
 
   if (!open) return null;
   const onClosed = () => {
     setOpen(null);
     trigger.current?.focus?.();
   };
+  if (open.kind === "litter") {
+    const box = litter.find((l) => l.key === open.id);
+    return box ? <LitterCard box={box} from={open.from} onClosed={onClosed} /> : null;
+  }
   if (open.kind === "laundry") return laundry ? <LaundryCard laundry={laundry} from={open.from} onClosed={onClosed} /> : null;
   if (open.kind === "tank") {
     const tank = tanks.find((t) => t.id === open.id);
@@ -337,6 +344,43 @@ function LaundryCard({ laundry, from, onClosed }: { laundry: LaundryCardData; fr
             Change times and steps
           </Link>
         )}
+      </div>
+    </Frame>
+  );
+}
+
+function LitterCard({ box, from, onClosed }: { box: LitterCardData; from: DOMRect; onClosed: () => void }) {
+  const { sheet, shade, closeBtn, close } = useSheet(from, onClosed);
+  const { pending, ticked, check } = useChecks();
+  const c = box.crop;
+  const titleId = `littercard-${box.key}`;
+  return (
+    <Frame sheet={sheet} shade={shade} closeBtn={closeBtn} close={close} titleId={titleId}>
+      <div className="tankportrait" style={{ aspectRatio: `${c[2]} / ${c[3]}`, backgroundSize: `${(2576 / c[2]) * 100}% auto`, backgroundPosition: `${(c[0] / (2576 - c[2])) * 100}% ${(c[1] / (1449 - c[3])) * 100}%` }}>
+        <div className="nameplate">
+          <h2 id={titleId}>{box.title}</h2>
+          <span className="np-sub">{box.sub}</span>
+        </div>
+      </div>
+      <div className="petcard-body">
+        <span className="sec">Litter</span>
+        {box.tasks.map((t) => {
+          const done = !!ticked[t.id];
+          return (
+            <div key={t.id} className={`petcard-task${done ? " done" : ""}`}>
+              <span className="stack" style={{ gap: 1, minWidth: 0 }}>
+                <span className="name">{t.label}</span>
+                <span className="small muted">{done ? "Just now" : t.last}</span>
+              </span>
+              <button type="button" className={`check${done ? " done" : ""}`} onClick={() => check(t.id)} disabled={done || pending} aria-label={done ? `${t.label}: logged` : `Log ${t.label} now`}>
+                <CheckIcon />
+              </button>
+            </div>
+          );
+        })}
+        <Link href={`/chore/${box.tasks[0].id}`} className="btn petcard-open">
+          Change how often
+        </Link>
       </div>
     </Frame>
   );
