@@ -11,13 +11,38 @@ export type SceneSpot = { x: number; y: number; w: number; h: number; href: stri
 const WIDE = "30 30 2516 1392"; // the whole painting inside its paper edge, for wide screens
 const PAN = "150 30 2330 1392"; // phones: full height, swipe sideways across the house
 const PAN_START = 1000;
-// Upright phones: the left half of each floor on top, the right half below. Each floor is cut
-// where its rooms meet (bedroom | bathroom, between the two dining room tanks, secret room | laundry).
-const SPLIT_LEFT = "0,0 1445,0 1445,700 1428,700 1428,1062 1465,1062 1465,1449 0,1449";
-const SPLIT_RIGHT = "1445,0 2576,0 2576,1449 1465,1449 1465,1062 1428,1062 1428,700 1445,700";
-const SPLIT_DX = 1250; // the right half is centred under the left
-const SPLIT_DY = 1469;
-const PORTRAIT = "40 0 1425 2918"; // where the phone view opens (living room and front door)
+// Upright phones: each room becomes a tile cut from the painting (x0, y0, x1, y1), laid out two
+// or three to a row and grouped by floor, so the rooms are bigger and you scroll through floors.
+const FLOORS: { name: string; rows: [number, number, number, number][][] }[] = [
+  { name: "Upstairs", rows: [[[423, 338, 850, 672], [850, 338, 1448, 672]], [[1448, 338, 1864, 672], [1864, 338, 2146, 672]]] },
+  { name: "Main floor", rows: [[[428, 703, 1000, 1042], [1000, 703, 1560, 1042]], [[1560, 703, 2146, 1042], [2146, 680, 2480, 1062]]] },
+  { name: "Downstairs", rows: [[[428, 1080, 1010, 1354], [1010, 1080, 1467, 1354]], [[1467, 1080, 1797, 1354], [1797, 1080, 2146, 1354], [118, 762, 412, 1092]]] },
+];
+type Tile = { sx: number; sy: number; w: number; h: number; dx: number; dy: number };
+const TILE_LAYOUT = (() => {
+  const PAD = 26, GAP = 14, LABEL = 62;
+  const rowW = (r: [number, number, number, number][]) => r.reduce((t, [a, , c]) => t + c - a, 0) + GAP * (r.length - 1);
+  const W = Math.max(...FLOORS.flatMap((f) => f.rows.map(rowW))) + PAD * 2;
+  const tiles: Tile[] = [];
+  const labels: { name: string; y: number }[] = [];
+  let y = 170; // room for the greeting and weather tags
+  for (const f of FLOORS) {
+    labels.push({ name: f.name, y });
+    y += LABEL;
+    for (const r of f.rows) {
+      const rh = Math.max(...r.map(([, b, , d]) => d - b));
+      let x = (W - rowW(r)) / 2;
+      for (const [a, b, c, d] of r) {
+        tiles.push({ sx: a, sy: b, w: c - a, h: d - b, dx: x, dy: y + rh - (d - b) });
+        x += c - a + GAP;
+      }
+      y += rh + GAP;
+    }
+    y += 10;
+  }
+  return { W, H: y + PAD - 10, tiles, labels };
+})();
+const PORTRAIT = `0 0 ${TILE_LAYOUT.W} ${TILE_LAYOUT.H}`; // where the phone view opens (living room and front door)
 const GLOWS: [number, number, number][] = [[980, 838, 44], [1135, 728, 38], [1060, 452, 30], [1832, 792, 26], [1868, 792, 26], [1935, 786, 26], [665, 1168, 40], [715, 356, 32], [1945, 378, 30], [1170, 390, 30]];
 
 // A small tag over a tank saying how it's doing. Calm green when nothing is waiting, warm amber
@@ -119,8 +144,7 @@ export function HouseSceneView({ hero = false, coords, spots, pets, washer, drye
 
   // Full-screen house: the whole painting fits (nothing cropped), shifted right so the floating
   // nav rail sits over paper instead of over the garage.
-  // Tall screens (phones held upright): cut the house down the middle and stack the right half
-  // under the left, so every room fits without scrolling sideways.
+  // Tall screens (phones held upright): the rooms as tiles, grouped by floor.
   const portrait = hero && narrow && size.h > size.w * 1.15;
   // Full-screen house: the painting runs edge to edge, trimmed to its paper border; the nav is a
   // dock over the strip left at the bottom.
@@ -129,7 +153,7 @@ export function HouseSceneView({ hero = false, coords, spots, pets, washer, drye
   // scroll sideways, so aim for the stretch the view opens on.
   const [vx, vy, vw, vh] = viewBox.split(" ").map(Number);
   const k = Math.max(size.w / vw, size.h / vh) || 1;
-  const visible = portrait ? { x: 40, y: 0, w: 1400, h: 1449 } : narrow ? { x: 700, y: vy, w: 1300, h: vh } : hero ? { x: 0, y: 0, w: 2576, h: 1449 } : { x: vx + (vw - size.w / k) / 2, y: vy + vh - size.h / k, w: size.w / k, h: size.h / k };
+  const visible = portrait ? { x: 0, y: 0, w: 2576, h: 1449 } : narrow ? { x: 700, y: vy, w: 1300, h: vh } : hero ? { x: 0, y: 0, w: 2576, h: 1449 } : { x: vx + (vw - size.w / k) / 2, y: vy + vh - size.h / k, w: size.w / k, h: size.h / k };
   const running = washer && left !== null && left > 0;
   const drying = dryer && dryLeft !== null && dryLeft > 0;
   const petGroup = (name: string) => {
@@ -229,13 +253,24 @@ export function HouseSceneView({ hero = false, coords, spots, pets, washer, drye
         {portrait ? (
           <>
             <defs>
-              <clipPath id="hs-split-l"><polygon points={SPLIT_LEFT} /></clipPath>
-              <clipPath id="hs-split-r"><polygon points={SPLIT_RIGHT} /></clipPath>
+              {TILE_LAYOUT.tiles.map((t, i) => (
+                <clipPath key={i} id={`hs-tile-${i}`}>
+                  <rect x={t.sx} y={t.sy} width={t.w} height={t.h} rx="14" />
+                </clipPath>
+              ))}
             </defs>
-            <g clipPath="url(#hs-split-l)">{scene}</g>
-            <g transform={`translate(${-SPLIT_DX} ${SPLIT_DY})`}>
-              <g clipPath="url(#hs-split-r)">{scene}</g>
-            </g>
+            {TILE_LAYOUT.labels.map((l) => (
+              <g key={l.name} aria-hidden>
+                <rect x="26" y={l.y} width={l.name.length * 19 + 44} height="48" rx="24" fill="#FFF9EC" stroke="#3a2e25" strokeWidth="3" />
+                <text x="48" y={l.y + 35} fontFamily="'Patrick Hand', Nunito, sans-serif" fontSize="34" fill="#2e241c">{l.name}</text>
+              </g>
+            ))}
+            {TILE_LAYOUT.tiles.map((t, i) => (
+              <g key={i} transform={`translate(${t.dx - t.sx} ${t.dy - t.sy})`}>
+                <g clipPath={`url(#hs-tile-${i})`}>{scene}</g>
+                <rect x={t.sx} y={t.sy} width={t.w} height={t.h} rx="14" fill="none" stroke="#3a2e25" strokeWidth="3" aria-hidden />
+              </g>
+            ))}
           </>
         ) : (
           scene

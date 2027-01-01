@@ -639,3 +639,4 @@ html:has(.app.has-hero) { scroll-snap-type: y mandatory; }
 .app.has-hero .househero { scroll-snap-align: start; scroll-snap-stop: always; }
 .app.has-hero .main { scroll-snap-align: start; scroll-snap-stop: always; min-height: 100dvh; box-sizing: border-box; }
 @media (prefers-reduced-motion: no-preference) { html:has(.app.has-hero) { scroll-behavior: smooth; } }
+@media (max-width: 899px) and (orientation: portrait) { .hero-greet { padding: 4px 12px 5px; } html .househero .hero-greet h1 { font-size: 1.2rem; } .hero-av { width: 40px; height: 40px; } .househero .hw-tag { right: calc(max(12px, env(safe-area-inset-right)) + 50px); top: calc(env(safe-area-inset-top) + 16px); } }
