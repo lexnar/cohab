@@ -31,7 +31,7 @@ export function CrewScene({ title, crop, members }: { title: string; crop: [numb
   return (
     <section className="crewscene" aria-label={title} style={{ aspectRatio: `${cw} / ${ch}` }}>
       <svg viewBox={`${cx} ${cy} ${cw} ${ch}`} preserveAspectRatio="xMidYMid slice" aria-hidden>
-        <image href="/scene/house.webp" x="0" y="0" width="2576" height="1449" />
+        <image href="/scene/house-v2.webp" x="0" y="0" width="2576" height="1449" />
       </svg>
       <span className="crewtitle">{title}</span>
       {members.map((m) => {
@@ -81,7 +81,7 @@ export function PetPortrait({ artKey, children }: { artKey: string; children: Re
   return (
     <section className="petportrait" style={{ aspectRatio: `${cw} / ${ch}` }}>
       <svg viewBox={`${cx} ${cy} ${cw} ${ch}`} preserveAspectRatio="xMidYMid slice" aria-hidden>
-        <image href="/scene/house.webp" x="0" y="0" width="2576" height="1449" />
+        <image href="/scene/house-v2.webp" x="0" y="0" width="2576" height="1449" />
       </svg>
       <img src={`/scene/${artKey}-sit.webp`} alt="" className="crewart" style={{ left: pct(p.x - cx, cw), top: pct(top - cy, ch), width: pct(p.size, cw) }} />
       <div className="nameplate">{children}</div>

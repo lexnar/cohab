@@ -161,13 +161,13 @@ export function HouseWeather({ look, visible }: { look: Look | null; visible: Vi
     <g className="hw" aria-hidden>
       <defs>
         <mask id="hw-sky" maskUnits="userSpaceOnUse" x="0" y="0" width="2576" height="1449">
-          <image href="/scene/sky-mask.png" width="2576" height="1449" preserveAspectRatio="none" />
+          <image href="/scene/sky-mask-v2.png" width="2576" height="1449" preserveAspectRatio="none" />
         </mask>
         <mask id="hw-win" maskUnits="userSpaceOnUse" x="0" y="0" width="2576" height="1449">
-          <image href="/scene/window-mask.png" width="2576" height="1449" preserveAspectRatio="none" />
+          <image href="/scene/window-mask-v2.png" width="2576" height="1449" preserveAspectRatio="none" />
         </mask>
         <mask id="hw-ground" maskUnits="userSpaceOnUse" x="0" y="0" width="2576" height="1449">
-          <image href="/scene/ground-mask.png" width="2576" height="1449" preserveAspectRatio="none" />
+          <image href="/scene/ground-mask-v2.png" width="2576" height="1449" preserveAspectRatio="none" />
         </mask>
         <mask id="hw-out" maskUnits="userSpaceOnUse" x="0" y="0" width="2576" height="1449">
           <rect width="2576" height="1449" fill="#fff" />

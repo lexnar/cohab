@@ -587,7 +587,7 @@ html[data-cozy="true"] .tweak {
 .petcard-task.done .name { color: var(--muted); }
 .petcard-shared { font-size: 0.92em; color: var(--accent-deep); }
 .petcard-open { align-self: stretch; text-align: center; justify-content: center; margin-top: 4px; }
-.tankportrait { position: relative; background: #2b2420 url(/scene/house.webp) no-repeat; border-radius: 22px 22px 0 0; border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 35%, transparent); max-height: 230px; width: 100%; }
+.tankportrait { position: relative; background: #2b2420 url(/scene/house-v2.webp) no-repeat; border-radius: 22px 22px 0 0; border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 35%, transparent); max-height: 230px; width: 100%; }
 .tankportrait.plain { height: 96px; background: var(--accent-soft); }
 .tankportrait .nameplate { position: absolute; top: 12px; left: 12px; }
 .tankportrait .nameplate h2 { font-family: "Patrick Hand", var(--font); font-weight: 400; font-size: 1.8em; line-height: 1; color: #2e241c; margin: 0; }

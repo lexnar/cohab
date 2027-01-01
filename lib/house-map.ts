@@ -1,4 +1,4 @@
-// Where things are in the painted house (public/scene/house.webp, 2576×1449 painting units).
+// Where things are in the painted house (public/scene/house-v2.webp, 2576×1449 painting units).
 // Shared by the house on Home and the quick cards, so a repaint only needs updating here.
 
 export type TankSpot = { match: RegExp; x: number; y: number; w: number; h: number; where: string; big?: boolean }; // big: room for a worded tag

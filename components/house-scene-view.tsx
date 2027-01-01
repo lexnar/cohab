@@ -147,7 +147,7 @@ export function HouseSceneView({ hero = false, spots, pets, washer, dryer = null
 
   const scene = (
       <>
-        <image href="/scene/house.webp" x="0" y="0" width="2576" height="1449" />
+        <image href="/scene/house-v2.webp" x="0" y="0" width="2576" height="1449" />
         <HouseWeather look={look} visible={visible} />
         <g style={{ mixBlendMode: "screen" }} aria-hidden>
           {GLOWS.map(([x, y, r], i) => (
@@ -168,7 +168,7 @@ export function HouseSceneView({ hero = false, spots, pets, washer, dryer = null
             <title>{`Washer, ${left} min left`}</title>
             <rect x="1520" y="1194" width="80" height="87" fill="#3A3A3E" />
             <g className="hs-wash">
-              <image href="/scene/washer.webp" x="1520" y="1194" width="80" height="87" />
+              <image href="/scene/washer-v2.webp" x="1520" y="1194" width="80" height="87" />
               <path className="hs-drum" d="M1546 1240 a14 14 0 0 1 28 0" fill="none" stroke="#FFFFFF" strokeOpacity=".55" strokeWidth="4" strokeLinecap="round" />
             </g>
             {[1548, 1560, 1572].map((cx, i) => (
@@ -185,7 +185,7 @@ export function HouseSceneView({ hero = false, spots, pets, washer, dryer = null
             <title>{`Dryer, ${dryLeft} min left`}</title>
             <rect x="1520" y="1105" width="80" height="91" fill="#3A3A3E" />
             <g className="hs-wash" style={{ animationDuration: ".45s" }}>
-              <image href="/scene/dryer.webp" x="1520" y="1105" width="80" height="91" />
+              <image href="/scene/dryer-v2.webp" x="1520" y="1105" width="80" height="91" />
             </g>
             {[1542, 1559, 1576].map((x, i) => (
               <path key={x} className="hs-heat" d={`M${x} 1104 q-4 -5 0 -10 q4 -5 0 -10`} fill="none" stroke="#FFD9A0" strokeWidth="3" strokeLinecap="round" style={{ animationDelay: `-${(i * 0.6).toFixed(1)}s` }} />
