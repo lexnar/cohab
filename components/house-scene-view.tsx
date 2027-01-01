@@ -26,6 +26,8 @@ const FLOORS: { name: string; rows: [number, number, number, number][][] }[] = [
   { name: "Main floor", rows: [[[428, 703, 1000, 1042], [1000, 703, 1560, 1042]], [[1560, 703, 2146, 1042], [2146, 680, 2480, 1062]]] },
   { name: "Downstairs", rows: [[[428, 1080, 1010, 1354], [1010, 1080, 1467, 1354]], [[1467, 1080, 1797, 1354], [1797, 1080, 2146, 1354], [118, 762, 412, 1092]]] },
 ];
+// Where each pet spends its time (painting units), for putting it in the right phone tile.
+const PET_HOME: Record<string, [number, number]> = { prophet: [600, 990], jude: [1700, 1300], patch: [984, 930], yittle: [943, 630], kitten: [1331, 570], helly: [698, 480], bobbit: [2053, 1230] };
 type Tile = { sx: number; sy: number; w: number; h: number; dx: number; dy: number; k: number };
 const TILE_LAYOUT = (() => {
   const PAD = 22, GAP = 12, LABEL = 60;
@@ -178,25 +180,36 @@ export function HouseSceneView({ hero = false, coords, spots, pets, washer, drye
     );
   };
 
-  const scene = (
+  // Two stacked layers: the painting and weather underneath (they rarely change), and everything
+  // that moves or can be tapped on a light layer on top, so a pet's step only redraws the top.
+  const back = (
+    <>
+      <image href="/scene/house-v2.webp" x="0" y="0" width="2576" height="1449" />
+      <HouseWeather look={look} visible={visible} lite={portrait} />
+    </>
+  );
+  // On the phone room tiles each tile draws only what's in its room.
+  const front = (tile?: Tile) => {
+    const show = (x: number, y: number) => !tile || (x >= tile.sx && x <= tile.sx + tile.w && y >= tile.sy && y <= tile.sy + tile.h);
+    return (
       <>
-        <image href="/scene/house-v2.webp" x="0" y="0" width="2576" height="1449" />
-        <HouseWeather look={look} visible={visible} />
-        <g style={{ mixBlendMode: "screen" }} aria-hidden>
-          {GLOWS.map(([x, y, r], i) => (
+        <g aria-hidden>
+          {GLOWS.filter(([x, y]) => show(x, y)).map(([x, y, r], i) => (
             <circle key={i} className="hs-glow" cx={x} cy={y} r={r} fill="url(#hs-lamp)" style={{ animationDelay: `-${(i * 0.7).toFixed(1)}s` }} />
           ))}
         </g>
-        <g filter="url(#hs-soft)" aria-hidden>
-          {[0, 1, 2, 3].map((i) => (
-            <circle key={i} className="hs-smoke" cx="1672" cy="92" r="16" fill="#E9E4EE" style={{ animationDelay: `-${(i * 1.6).toFixed(1)}s` }} />
-          ))}
-        </g>
-        <a href="#laundry" className="hs-spot" aria-label="Washer and dryer: laundry" data-laundrycard="">
+        {show(1672, 92) && (
+          <g aria-hidden>
+            {[0, 1, 2, 3].map((i) => (
+              <circle key={i} className="hs-smoke" cx="1672" cy="92" r="24" fill="url(#hs-smokeg)" style={{ animationDelay: `-${(i * 1.6).toFixed(1)}s` }} />
+            ))}
+          </g>
+        )}
+        {show(1560, 1190) && <a href="#laundry" className="hs-spot" aria-label="Washer and dryer: laundry" data-laundrycard="">
           <title>Washer and dryer</title>
           <rect className="hs-hit" x="1512" y="1100" width="96" height="186" rx="10" />
-        </a>
-        {running && (
+        </a>}
+        {running && show(1560, 1240) && (
           <a href={washer.href} className="hs-spot" aria-label={`Washer, ${left} minutes left`} data-laundrycard="">
             <title>{`Washer, ${left} min left`}</title>
             <rect x="1520" y="1194" width="80" height="87" fill="#3A3A3E" />
@@ -213,7 +226,7 @@ export function HouseSceneView({ hero = false, coords, spots, pets, washer, drye
             </text>
           </a>
         )}
-        {drying && (
+        {drying && show(1560, 1150) && (
           <a href={dryer.href} className="hs-spot" aria-label={`Dryer, ${dryLeft} minutes left`} data-laundrycard="">
             <title>{`Dryer, ${dryLeft} min left`}</title>
             <rect x="1520" y="1105" width="80" height="91" fill="#3A3A3E" />
@@ -229,62 +242,74 @@ export function HouseSceneView({ hero = false, coords, spots, pets, washer, drye
             </text>
           </a>
         )}
-        {spots.map((s) => (
+        {spots.filter((s) => show(s.x + s.w / 2, s.y + s.h / 2)).map((s) => (
           <a key={s.label} href={s.href} className="hs-spot" aria-label={s.status ? `${s.label}: ${s.status.text}` : s.label} data-tankcard={s.card} data-littercard={s.litter}>
             <title>{s.label}</title>
             <rect className="hs-hit" x={s.x} y={s.y} width={s.w} height={s.h} rx="10" />
             {s.status && statusTag(s, portrait ? 1.7 : 1)}
           </a>
         ))}
-        {petGroup("kitten")}
-        {petGroup("yittle")}
-        {petGroup("helly")}
-        {petGroup("bobbit")}
-        {petGroup("patch")}
-        {petGroup("prophet")}
-        {petGroup("jude")}
+        {show(...PET_HOME.kitten) && petGroup("kitten")}
+        {show(...PET_HOME.yittle) && petGroup("yittle")}
+        {show(...PET_HOME.helly) && petGroup("helly")}
+        {show(...PET_HOME.bobbit) && petGroup("bobbit")}
+        {show(...PET_HOME.patch) && petGroup("patch")}
+        {show(...PET_HOME.prophet) && petGroup("prophet")}
+        {show(...PET_HOME.jude) && petGroup("jude")}
       </>
-  );
+    );
+  };
 
+  const svgProps = {
+    viewBox,
+    style: portrait ? { aspectRatio: `${TILE_LAYOUT.W} / ${TILE_LAYOUT.H}`, height: "auto" } : undefined,
+    preserveAspectRatio: portrait ? "xMidYMin meet" : narrow ? "xMinYMid meet" : hero ? "xMidYMin meet" : "xMidYMid slice",
+  };
+  const tiles = (layer: "b" | "f") => (
+    <>
+      <defs>
+        {TILE_LAYOUT.tiles.map((t, i) => (
+          <clipPath key={i} id={`hs-tile-${layer}-${i}`}>
+            <rect x={t.sx} y={t.sy} width={t.w} height={t.h} rx={14} />
+          </clipPath>
+        ))}
+      </defs>
+      {layer === "f" &&
+        TILE_LAYOUT.labels.map((l) => (
+          <g key={l.name} aria-hidden>
+            <rect x="22" y={l.y} width={l.name.length * 19 + 44} height="48" rx="24" fill="#FFF9EC" stroke="#3a2e25" strokeWidth="3" />
+            <text x="44" y={l.y + 35} fontFamily="'Patrick Hand', Nunito, sans-serif" fontSize="34" fill="#2e241c">{l.name}</text>
+          </g>
+        ))}
+      {TILE_LAYOUT.tiles.map((t, i) => (
+        <g key={i} transform={`translate(${t.dx} ${t.dy}) scale(${t.k}) translate(${-t.sx} ${-t.sy})`}>
+          <g clipPath={`url(#hs-tile-${layer}-${i})`}>{layer === "b" ? back : front(t)}</g>
+          {layer === "f" && <rect x={t.sx} y={t.sy} width={t.w} height={t.h} rx={14 / t.k} fill="none" stroke="#3a2e25" strokeWidth={3 / t.k} aria-hidden />}
+        </g>
+      ))}
+    </>
+  );
   return (
     <div ref={box} style={nightOf(look) > 0.5 ? { background: "linear-gradient(#0B1430, #2A3860 70%)" } : undefined} className={`housescene${narrow && !portrait ? " pan" : ""}${portrait ? " portrait" : ""}`}>
       <div ref={pan} className="hs-pan">
-      <svg viewBox={viewBox} style={portrait ? { aspectRatio: `${TILE_LAYOUT.W} / ${TILE_LAYOUT.H}`, height: "auto" } : undefined} preserveAspectRatio={portrait ? "xMidYMin meet" : narrow ? "xMinYMid meet" : hero ? "xMidYMin meet" : "xMidYMid slice"} role="group" aria-label="Your house. Tap a pet, a tank, the washer or the cat room.">
-        <defs>
+        <div className="hs-stack">
+          <svg {...svgProps} aria-hidden className="hs-back">
+            {portrait ? tiles("b") : back}
+          </svg>
+          <svg {...svgProps} className="hs-front" role="group" aria-label="Your house. Tap a pet, a tank, the washer or the cat room.">
+            <defs>
           <radialGradient id="hs-lamp">
             <stop offset="0" stopColor="#FFE7A8" stopOpacity=".75" />
             <stop offset="1" stopColor="#FFE7A8" stopOpacity="0" />
           </radialGradient>
-          <filter id="hs-soft">
-            <feGaussianBlur stdDeviation="5" />
-          </filter>
+          <radialGradient id="hs-smokeg">
+            <stop offset="0" stopColor="#E9E4EE" stopOpacity=".9" />
+            <stop offset="1" stopColor="#E9E4EE" stopOpacity="0" />
+          </radialGradient>
         </defs>
-        {portrait ? (
-          <>
-            <defs>
-              {TILE_LAYOUT.tiles.map((t, i) => (
-                <clipPath key={i} id={`hs-tile-${i}`}>
-                  <rect x={t.sx} y={t.sy} width={t.w} height={t.h} rx="14" />
-                </clipPath>
-              ))}
-            </defs>
-            {TILE_LAYOUT.labels.map((l) => (
-              <g key={l.name} aria-hidden>
-                <rect x="22" y={l.y} width={l.name.length * 19 + 44} height="48" rx="24" fill="#FFF9EC" stroke="#3a2e25" strokeWidth="3" />
-                <text x="44" y={l.y + 35} fontFamily="'Patrick Hand', Nunito, sans-serif" fontSize="34" fill="#2e241c">{l.name}</text>
-              </g>
-            ))}
-            {TILE_LAYOUT.tiles.map((t, i) => (
-              <g key={i} transform={`translate(${t.dx} ${t.dy}) scale(${t.k}) translate(${-t.sx} ${-t.sy})`}>
-                <g clipPath={`url(#hs-tile-${i})`}>{scene}</g>
-                <rect x={t.sx} y={t.sy} width={t.w} height={t.h} rx={14 / t.k} fill="none" stroke="#3a2e25" strokeWidth={3 / t.k} aria-hidden />
-              </g>
-            ))}
-          </>
-        ) : (
-          scene
-        )}
-      </svg>
+            {portrait ? tiles("f") : front()}
+          </svg>
+        </div>
       </div>
       <WeatherTag look={look} />
     </div>

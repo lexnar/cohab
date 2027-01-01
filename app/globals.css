@@ -644,3 +644,11 @@ html:has(.app.has-hero) { scroll-snap-type: y mandatory; }
 /* Upright phones: the room tiles run as long as they need; scroll through the floors. */
 .househero:has(.housescene.portrait) { height: auto; min-height: 100dvh; }
 .househero .housescene.portrait { height: auto; min-height: 100dvh; }
+/* The house is two stacked layers: painting and weather behind, moving and tappable things on top. */
+.housescene .hs-stack { position: relative; width: 100%; height: 100%; }
+.housescene .hs-stack > svg { display: block; width: 100%; height: 100%; }
+.housescene .hs-stack > .hs-front { position: absolute; inset: 0; }
+.housescene .hs-stack > .hs-back { pointer-events: none; }
+.housescene.pan .hs-stack { width: auto; height: 100%; display: inline-block; }
+.housescene.pan .hs-stack > svg { width: auto; aspect-ratio: 2330 / 1392; }
+.housescene.portrait .hs-stack { height: auto; }

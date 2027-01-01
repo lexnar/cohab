@@ -1,4 +1,4 @@
-.hw-drift{animation:hw-drift linear infinite}
+.hw-drift{animation:hw-drift steps(900) infinite}
 @keyframes hw-drift{from{transform:translateX(-420px)}to{transform:translateX(2800px)}}
 .hw-fall{animation:hw-fall linear infinite}
 @keyframes hw-fall{from{transform:translateY(0)}to{transform:translateY(240px)}}
@@ -6,7 +6,7 @@
 @keyframes hw-fall-snow{from{transform:translateY(0)}to{transform:translateY(200px)}}
 .hw-sway{animation:hw-sway 5s ease-in-out infinite alternate}
 @keyframes hw-sway{from{transform:translateX(-22px)}to{transform:translateX(22px)}}
-.hw-twinkle{animation:hw-twinkle 4s ease-in-out infinite}
+.hw-twinkle{animation:hw-twinkle 4s steps(4) infinite}
 @keyframes hw-twinkle{0%,100%{opacity:.95}50%{opacity:.35}}
 .hw-fog{animation:hw-fog 36s ease-in-out infinite alternate}
 @keyframes hw-fog{from{transform:translateX(-120px)}to{transform:translateX(120px)}}

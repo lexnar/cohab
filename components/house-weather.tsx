@@ -147,7 +147,7 @@ export function WeatherTag({ look }: { look: Look | null }) {
   );
 }
 
-export function HouseWeather({ look, visible }: { look: Look | null; visible: Visible }) {
+export function HouseWeather({ look, visible, lite = false }: { look: Look | null; visible: Visible; lite?: boolean }) {
   if (!look) return null;
   const { now, sun, time, moon } = look;
   const kind = sky(now.code).kind;
@@ -224,22 +224,23 @@ export function HouseWeather({ look, visible }: { look: Look | null; visible: Vi
             <circle key={i} cx={x} cy={y} r={r} fill="#FFFFFF" opacity=".92" />
           ))}
         </pattern>
-        <filter id="hw-blur" x="-20%" y="-50%" width="140%" height="200%">
-          <feGaussianBlur stdDeviation="30" />
-        </filter>
+        <radialGradient id="hw-fogd"><stop offset="0" stopColor="#F2F4F6" /><stop offset="1" stopColor="#F2F4F6" stopOpacity="0" /></radialGradient>
+        <radialGradient id="hw-fogn"><stop offset="0" stopColor="#8E96A6" /><stop offset="1" stopColor="#8E96A6" stopOpacity="0" /></radialGradient>
       </defs>
 
       {/* Outside light: darker at night, brighter in the day. The lit rooms are left alone. */}
       <g mask="url(#hw-out)">
-        <rect width="2576" height="1449" fill="#18203A" opacity={0.55 * nightW} style={{ mixBlendMode: "multiply" }} />
-        <rect width="2576" height="1449" fill="#FFF3D6" opacity={0.32 * dayW * (1 - 0.5 * grey)} style={{ mixBlendMode: "screen" }} />
-        <rect width="2576" height="1449" fill="#A6AEB8" opacity={0.22 * dayW * grey} style={{ mixBlendMode: "multiply" }} />
+        {/* Plain tints rather than blend modes: they look nearly the same and cost far less to draw. */}
+        <rect width="2576" height="1449" fill="#0E1428" opacity={0.46 * nightW} />
+        <rect width="2576" height="1449" fill="#FFF6DE" opacity={0.16 * dayW * (1 - 0.5 * grey)} />
+        <rect width="2576" height="1449" fill="#7E8793" opacity={0.16 * dayW * grey} />
       </g>
 
       {/* At night the paper edge goes night-blue too, so the painting melts into the screen. */}
       {nightW > 0 && <rect width="2576" height="1449" fill="url(#hw-night)" mask="url(#hw-paper)" opacity={nightW} />}
 
-      {/* The sky, behind the roof and the trees. */}
+      {/* The sky, behind the roof and the trees (not shown on the phone room tiles). */}
+      {!lite && (
       <g mask="url(#hw-sky)">
         {skyRects(1)}
         {nightW > 0 && grey < 0.8 && (
@@ -273,6 +274,7 @@ export function HouseWeather({ look, visible }: { look: Look | null; visible: Vi
         })}
         {kind === "storm" && <rect className="hw-flash hw-anim" width="2576" height="1449" fill="#EEF1FF" opacity="0" />}
       </g>
+      )}
 
       {/* The same sky through the windows. */}
       <g mask="url(#hw-win)">
@@ -353,10 +355,10 @@ export function HouseWeather({ look, visible }: { look: Look | null; visible: Vi
           </g>
         )}
         {kind === "fog" && (
-          <g filter="url(#hw-blur)" opacity=".55">
+          <g opacity=".55">
             {[[300, 1050, 700], [1300, 1180, 800], [2200, 1000, 650], [900, 760, 600]].map(([x, y, w], i) => (
               <g key={i} className="hw-fog hw-anim" style={{ animationDelay: `-${i * 9}s` }}>
-                <ellipse cx={x} cy={y} rx={w} ry={110} fill={isDay ? "#F2F4F6" : "#8E96A6"} />
+                <ellipse cx={x} cy={y} rx={w} ry={150} fill={isDay ? "url(#hw-fogd)" : "url(#hw-fogn)"} />
               </g>
             ))}
           </g>
