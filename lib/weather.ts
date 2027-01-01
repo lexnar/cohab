@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { TZ } from "@/lib/time";
+import { FALLBACK, nowFrom, openMeteoUrl, sunFrom } from "./weather-parse";
+export { FALLBACK, openMeteoUrl } from "./weather-parse";
 
 // Daily forecast from Open-Meteo (free, no key), in °F, for the home's town.
 export type Day = { day: string; code: number; hi: number; lo: number; rain: number };
@@ -14,14 +16,21 @@ export type Now = {
 };
 export type Weather = { place: string; days: Map<string, Day>; now: Now | null; sun: { rise: number; set: number } | null }; // epoch ms
 
+// Where to ask for weather: the town picked in Calendar settings, or home.
+export async function weatherCoords(homeId: string): Promise<{ lat: number; lon: number }> {
+  const supabase = await createClient();
+  const { data: h } = await supabase.from("homes").select("weather_lat, weather_lon").eq("id", homeId).maybeSingle();
+  return { lat: h?.weather_lat ?? FALLBACK.lat, lon: h?.weather_lon ?? FALLBACK.lon };
+}
+
 export async function loadWeather(homeId: string): Promise<Weather | null> {
   const supabase = await createClient();
   const { data: h, error } = await supabase.from("homes").select("weather_place, weather_lat, weather_lon").eq("id", homeId).maybeSingle();
   if (error || !h) return null;
   // No town picked yet in Calendar settings: use home (West Deptford, NJ) so the house and the
   // Today card still get real weather.
-  const lat = h.weather_lat ?? 39.8437;
-  const lon = h.weather_lon ?? -75.1838;
+  const lat = h.weather_lat ?? FALLBACK.lat;
+  const lon = h.weather_lon ?? FALLBACK.lon;
   const place = h.weather_place ?? (h.weather_lat == null ? "West Deptford" : "");
   const base = process.env.WEATHER_URL || "https://api.open-meteo.com/v1/forecast";
   const q = new URLSearchParams({
@@ -58,28 +67,13 @@ export async function loadWeather(homeId: string): Promise<Weather | null> {
         rain: d.daily.precipitation_probability_max?.[i] ?? 0,
       }),
     );
-    const c = d.current;
-    const now: Now | null = c
-      ? { temp: Math.round(c.temperature_2m), code: c.weather_code, cloud: c.cloud_cover ?? 0, rain: c.precipitation ?? 0, snow: c.snowfall ?? 0, wind: c.wind_speed_10m ?? 0, snowDepth: c.snow_depth ?? 0 }
-      : null;
-    const sun = d.daily?.sunrise?.[0] && d.daily?.sunset?.[0] ? { rise: localToEpoch(d.daily.sunrise[0]), set: localToEpoch(d.daily.sunset[0]) } : null;
+    const now = nowFrom(d);
+    const sun = sunFrom(d);
     return { place, days, now, sun };
   } catch (e) {
     console.error("weather: request threw", e);
     return null;
   }
-}
-
-// Open-Meteo gives local wall-clock times without an offset ("2026-12-30T07:20"). Turn one into
-// a real moment, reading it as home time.
-function localToEpoch(local: string): number {
-  const [d, t = "00:00"] = local.split("T");
-  const [y, m, day] = d.split("-").map(Number);
-  const [hh, mm] = t.split(":").map(Number);
-  const guess = Date.UTC(y, m - 1, day, hh, mm);
-  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: TZ, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date(guess)).map((p) => [p.type, p.value]));
-  const asHome = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute);
-  return guess - (asHome - guess);
 }
 
 export { sky } from "./sky";

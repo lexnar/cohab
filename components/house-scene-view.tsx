@@ -56,12 +56,12 @@ function minutesLeft(endsAt: string) {
 
 type Run = { endsAt: string; href: string } | null;
 
-export function HouseSceneView({ hero = false, spots, pets, washer, dryer = null, weather = null }: { hero?: boolean; spots: SceneSpot[]; pets: Record<string, { href: string; label: string } | null>; washer: Run; dryer?: Run; weather?: SceneWeather }) {
+export function HouseSceneView({ hero = false, coords, spots, pets, washer, dryer = null, weather = null }: { hero?: boolean; coords?: { lat: number; lon: number }; spots: SceneSpot[]; pets: Record<string, { href: string; label: string } | null>; washer: Run; dryer?: Run; weather?: SceneWeather }) {
   const box = useRef<HTMLDivElement>(null);
   const pan = useRef<HTMLDivElement>(null);
   const [narrow, setNarrow] = useState(true);
   const [size, setSize] = useState({ w: 400, h: 430 });
-  const look = useWeatherLook(weather);
+  const look = useWeatherLook(weather, coords);
   const router = useRouter();
 
   // The frame stays on Home all day: pull fresh weather (and tank status) every 20 minutes while

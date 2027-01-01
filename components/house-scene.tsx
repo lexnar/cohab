@@ -1,14 +1,14 @@
 import { createClient } from "@/lib/supabase/server";
 import type { Pet, Tank } from "@/lib/home";
 import { HouseSceneView, type SceneSpot } from "./house-scene-view";
-import { loadWeather } from "@/lib/weather";
+import { loadWeather, weatherCoords } from "@/lib/weather";
 import { CAT_ROOM, LITTER_SPOTS, TANK_SPOTS } from "@/lib/house-map";
 
 // The painted house on Home: pets wander their rooms, the washer and dryer run while a load is
 // going, and the pets, tanks and rooms are tappable. Positions live in lib/house-map.ts.
 export async function HouseScene({ hero = false, homeId, pets, tanks, tankStatus = {}, litterStatus = {} }: { hero?: boolean; homeId: string; pets: Pet[]; tanks: Tank[]; tankStatus?: Record<string, { text: string; calm: boolean }>; litterStatus?: Record<string, { text: string; calm: boolean }> }) {
   const supabase = await createClient();
-  const wx = await loadWeather(homeId);
+  const [wx, coords] = await Promise.all([loadWeather(homeId), weatherCoords(homeId)]);
   const { data: cds } = await supabase
     .from("countdowns")
     .select("id, label, ends_at, chore_id")
@@ -42,5 +42,5 @@ export async function HouseScene({ hero = false, homeId, pets, tanks, tankStatus
     petLinks[n] = p ? { href: `/pet/${p.id}`, label: `${p.name}: quick look` } : null;
   }
 
-  return <HouseSceneView hero={hero} weather={wx ? { now: wx.now, sun: wx.sun } : null} spots={spots} pets={petLinks} washer={washer ? { endsAt: washer.ends_at, href: `/chore/${washer.chore_id}` } : null} dryer={dryer ? { endsAt: dryer.ends_at, href: `/chore/${dryer.chore_id}` } : null} />;
+  return <HouseSceneView hero={hero} coords={coords} weather={wx ? { now: wx.now, sun: wx.sun } : null} spots={spots} pets={petLinks} washer={washer ? { endsAt: washer.ends_at, href: `/chore/${washer.chore_id}` } : null} dryer={dryer ? { endsAt: dryer.ends_at, href: `/chore/${dryer.chore_id}` } : null} />;
 }

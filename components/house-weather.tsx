@@ -4,6 +4,7 @@ import "./house-weather.css";
 import { useEffect, useState } from "react";
 import type { Now } from "@/lib/weather";
 import { sky } from "@/lib/sky";
+import { nowFrom, openMeteoUrl, sunFrom } from "@/lib/weather-parse";
 import { BODY_SPOTS, ROOMS, SKYLINE } from "./house-weather-art";
 
 // Live weather over the painted house: the sky follows the sun (day, dusk, night), the moon shows
@@ -82,17 +83,33 @@ function lookFrom(w: SceneWeather, t: number): Look | null {
   return { now, sun, time, moon, ground: q.get("ground") === "snow" };
 }
 
-export function useWeatherLook(weather: SceneWeather) {
+export function useWeatherLook(weather: SceneWeather, coords?: { lat: number; lon: number }) {
   const [look, setLook] = useState<Look | null>(null);
+  // If the server couldn't get the weather, ask for it from this device instead (every 20 min).
+  const [direct, setDirect] = useState<SceneWeather>(null);
+  const needDirect = !weather?.now && !!coords;
   useEffect(() => {
-    const tick = () => setLook(lookFrom(weather, Date.now()));
+    if (!needDirect || !coords) return;
+    let gone = false;
+    const get = () =>
+      fetch(openMeteoUrl(coords.lat, coords.lon))
+        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+        .then((d) => { if (!gone) setDirect({ now: nowFrom(d), sun: sunFrom(d) }); })
+        .catch((e) => console.warn("house weather: direct request failed", e));
+    get();
+    const id = setInterval(get, 20 * MIN);
+    return () => { gone = true; clearInterval(id); };
+  }, [needDirect, coords?.lat, coords?.lon]); // eslint-disable-line react-hooks/exhaustive-deps
+  const w = weather?.now ? weather : direct;
+  useEffect(() => {
+    const tick = () => setLook(lookFrom(w, Date.now()));
     const first = setTimeout(tick, 0); // after hydration: time of day only exists in the browser
     const id = setInterval(tick, MIN);
     return () => {
       clearTimeout(first);
       clearInterval(id);
     };
-  }, [weather]);
+  }, [w]);
   return look;
 }
 
