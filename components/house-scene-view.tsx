@@ -11,6 +11,14 @@ export type SceneSpot = { x: number; y: number; w: number; h: number; href: stri
 const WIDE = "30 30 2516 1392"; // the whole painting inside its paper edge, for wide screens
 const PAN = "150 30 2330 1392"; // phones: full height, swipe sideways across the house
 const PAN_START = 1000;
+// Full-screen house on big screens: show as much of the painting as the screen's shape allows, so it
+// fills the screen from edge to edge and the nav floats on top of it. Narrower screens trim a little
+// yard off the sides, never past the garage's mower or the patio's grill, and never any of the house.
+const HERO = { y: 46, h: 1372, cx: 1290, minW: 2120, maxW: 2450 };
+function heroView(size: { w: number; h: number }) {
+  const w = Math.round(Math.min(HERO.maxW, Math.max(HERO.minW, (HERO.h * size.w) / Math.max(1, size.h))));
+  return { x: Math.round(HERO.cx - w / 2), y: HERO.y, w, h: HERO.h };
+}
 // Upright phones: each room becomes a tile cut from the painting (x0, y0, x1, y1), laid out two
 // or three to a row and grouped by floor, so the rooms are bigger and you scroll through floors.
 const FLOORS: { name: string; rows: [number, number, number, number][][] }[] = [
@@ -142,18 +150,16 @@ export function HouseSceneView({ hero = false, coords, spots, pets, washer, drye
     };
   }, [washer]);
 
-  // Full-screen house: the whole painting fits (nothing cropped), shifted right so the floating
-  // nav rail sits over paper instead of over the garage.
   // Tall screens (phones held upright): the rooms as tiles, grouped by floor.
   const portrait = hero && narrow && size.h > size.w * 1.15;
-  // Full-screen house: the painting runs edge to edge, trimmed to its paper border; the nav is a
-  // dock over the strip left at the bottom.
-  const viewBox = portrait ? PORTRAIT : narrow ? PAN : hero ? "34 30 2508 1392" : WIDE;
+  // Full-screen house: the painting fills the screen and the nav dock floats over its lawn.
+  const full = heroView(size);
+  const viewBox = portrait ? PORTRAIT : narrow ? PAN : hero ? `${full.x} ${full.y} ${full.w} ${full.h}` : WIDE;
   // What part of the painting is on screen, so the sun and moon land in sky you can see. Phones
   // scroll sideways, so aim for the stretch the view opens on.
   const [vx, vy, vw, vh] = viewBox.split(" ").map(Number);
   const k = Math.max(size.w / vw, size.h / vh) || 1;
-  const visible = portrait ? { x: 0, y: 0, w: 2576, h: 1449 } : narrow ? { x: 700, y: vy, w: 1300, h: vh } : hero ? { x: 0, y: 0, w: 2576, h: 1449 } : { x: vx + (vw - size.w / k) / 2, y: vy + vh - size.h / k, w: size.w / k, h: size.h / k };
+  const visible = portrait ? { x: 0, y: 0, w: 2576, h: 1449 } : narrow ? { x: 700, y: vy, w: 1300, h: vh } : hero ? full : { x: vx + (vw - size.w / k) / 2, y: vy + vh - size.h / k, w: size.w / k, h: size.h / k };
   const running = washer && left !== null && left > 0;
   const drying = dryer && dryLeft !== null && dryLeft > 0;
   const petGroup = (name: string) => {
