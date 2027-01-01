@@ -611,19 +611,23 @@ html[data-cozy="true"] .tweak {
 @media (max-width: 899px) { .hero-greet h1 { font-size: 1.4rem; } .hero-greet span { display: none; } }
 @media (min-width: 900px) {
   .app.has-hero { padding-left: 0; }
-  .app.has-hero .main { padding-left: 132px; }
-  .hero-greet { left: 132px; }
-  .hero-more { bottom: 22px; }
-  /* The rail floats over the house as a paper strip instead of taking a column. */
+  .hero-more { left: 24px; bottom: 18px; animation: none; transform: none; }
+  /* Big screens on Home: the nav is a floating dock along the bottom, so the house gets the
+     whole width instead of sharing it with a side rail. */
   html[data-cozy="true"] .app.has-hero .nav, .app.has-hero .nav {
-    top: 12px; bottom: 12px; left: 12px; width: 96px; padding: 14px 8px; overflow-y: auto;
-    background-color: color-mix(in srgb, var(--accent) 22%, var(--surface));
+    top: auto; right: auto; left: 50%; bottom: 10px; width: auto; transform: translateX(-50%);
+    display: flex; flex-direction: row; align-items: center; gap: 4px; padding: 5px 8px;
+    background-color: color-mix(in srgb, var(--accent) 24%, var(--surface));
     border: 1.5px solid color-mix(in srgb, var(--ink) 45%, transparent);
     border-radius: 20px 24px 19px 25px / 24px 19px 25px 20px;
-    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35), 0 2px 0 color-mix(in srgb, var(--ink) 18%, transparent);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32), 0 2px 0 color-mix(in srgb, var(--ink) 18%, transparent);
   }
-  .app.has-hero .nav a { min-height: 58px; }
-  .app.has-hero .brand { width: 48px; height: 48px; }
+  .app.has-hero .nav a { min-height: 52px; min-width: 76px; padding: 0 6px; }
+  .app.has-hero .brand { display: none; }
+  .app.has-hero .switcher { display: flex; flex-direction: row; margin: 0 0 0 6px; padding: 0 0 0 10px; border-top: 0; border-left: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); gap: 6px; }
+  .app.has-hero .switcher .face { width: 42px; height: 42px; font-size: 17px; }
+  .app.has-hero .switcher .face + .face { margin-top: 0; }
+  .app.has-hero .switcher .face span { display: none; }
 }
 .househero .housescene.portrait .hs-pan { overflow: hidden; }
 .househero .housescene.portrait { padding-bottom: calc(86px + env(safe-area-inset-bottom)); box-sizing: border-box; }

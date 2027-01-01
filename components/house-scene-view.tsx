@@ -122,9 +122,9 @@ export function HouseSceneView({ hero = false, coords, spots, pets, washer, drye
   // Tall screens (phones held upright): cut the house down the middle and stack the right half
   // under the left, so every room fits without scrolling sideways.
   const portrait = hero && narrow && size.h > size.w * 1.15;
-  const railPx = hero && size.w >= 900 ? 118 : 0;
-  const railUnits = railPx ? Math.round((railPx * 2576) / Math.max(1, size.w - railPx)) : 0;
-  const viewBox = portrait ? PORTRAIT : narrow ? PAN : hero ? `${-railUnits} 0 ${2576 + railUnits} 1449` : WIDE;
+  // Full-screen house: the painting runs edge to edge, trimmed to its paper border; the nav is a
+  // dock over the strip left at the bottom.
+  const viewBox = portrait ? PORTRAIT : narrow ? PAN : hero ? "34 30 2508 1392" : WIDE;
   // What part of the painting is on screen, so the sun and moon land in sky you can see. Phones
   // scroll sideways, so aim for the stretch the view opens on.
   const [vx, vy, vw, vh] = viewBox.split(" ").map(Number);
@@ -216,7 +216,7 @@ export function HouseSceneView({ hero = false, coords, spots, pets, washer, drye
   return (
     <div ref={box} className={`housescene${narrow && !portrait ? " pan" : ""}${portrait ? " portrait" : ""}`}>
       <div ref={pan} className="hs-pan">
-      <svg viewBox={viewBox} preserveAspectRatio={portrait ? "xMidYMid meet" : narrow ? "xMinYMid meet" : hero ? "xMidYMid meet" : "xMidYMid slice"} role="group" aria-label="Your house. Tap a pet, a tank, the washer or the cat room.">
+      <svg viewBox={viewBox} preserveAspectRatio={portrait ? "xMidYMid meet" : narrow ? "xMinYMid meet" : hero ? "xMidYMin meet" : "xMidYMid slice"} role="group" aria-label="Your house. Tap a pet, a tank, the washer or the cat room.">
         <defs>
           <radialGradient id="hs-lamp">
             <stop offset="0" stopColor="#FFE7A8" stopOpacity=".75" />
