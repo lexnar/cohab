@@ -113,6 +113,14 @@ export function useWeatherLook(weather: SceneWeather, coords?: { lat: number; lo
   return look;
 }
 
+// How night it is (0 day … 1 full night), for colouring the space around the painting.
+export function nightOf(look: Look | null): number {
+  if (!look) return 0;
+  const { sun, time } = look;
+  const tw = Math.max(0, 1 - Math.abs(time - sun.rise) / TWILIGHT, 1 - Math.abs(time - sun.set) / TWILIGHT);
+  return time > sun.rise && time < sun.set ? 0 : 1 - tw;
+}
+
 export type Visible = { x: number; y: number; w: number; h: number }; // the part of the painting on screen
 
 // The sun or moon goes in the highest, furthest-right open patch of sky that's on screen.
@@ -122,6 +130,7 @@ function bodySpot(v: Visible) {
   for (let i = 0; i < BODY_SPOTS.length; i += 2) {
     const x = BODY_SPOTS[i], y = BODY_SPOTS[i + 1];
     if (x < v.x + 70 || x > v.x + v.w - 70 || y < v.y + 70 || y > v.y + v.h * 0.55) continue;
+    if (y < v.y + 200 && (x > v.x + v.w - 420 || x < v.x + 620)) continue; // keep clear of the corner tags
     const sc = x - v.x - 2.2 * (y - v.y);
     if (sc > score) { score = sc; best = [x, y]; }
   }
@@ -178,13 +187,16 @@ export function HouseWeather({ look, visible }: { look: Look | null; visible: Vi
     <g className="hw" aria-hidden>
       <defs>
         <mask id="hw-sky" maskUnits="userSpaceOnUse" x="0" y="0" width="2576" height="1449">
-          <image href="/scene/sky-mask-v2.png" width="2576" height="1449" preserveAspectRatio="none" />
+          <image href="/scene/sky-mask-v3.png" width="2576" height="1449" preserveAspectRatio="none" />
+        </mask>
+        <mask id="hw-paper" maskUnits="userSpaceOnUse" x="0" y="0" width="2576" height="1449">
+          <image href="/scene/paper-mask-v2.png" width="2576" height="1449" preserveAspectRatio="none" />
         </mask>
         <mask id="hw-win" maskUnits="userSpaceOnUse" x="0" y="0" width="2576" height="1449">
-          <image href="/scene/window-mask-v2.png" width="2576" height="1449" preserveAspectRatio="none" />
+          <image href="/scene/window-mask-v3.png" width="2576" height="1449" preserveAspectRatio="none" />
         </mask>
         <mask id="hw-ground" maskUnits="userSpaceOnUse" x="0" y="0" width="2576" height="1449">
-          <image href="/scene/ground-mask-v2.png" width="2576" height="1449" preserveAspectRatio="none" />
+          <image href="/scene/ground-mask-v3.png" width="2576" height="1449" preserveAspectRatio="none" />
         </mask>
         <mask id="hw-out" maskUnits="userSpaceOnUse" x="0" y="0" width="2576" height="1449">
           <rect width="2576" height="1449" fill="#fff" />
@@ -224,6 +236,9 @@ export function HouseWeather({ look, visible }: { look: Look | null; visible: Vi
         <rect width="2576" height="1449" fill="#A6AEB8" opacity={0.22 * dayW * grey} style={{ mixBlendMode: "multiply" }} />
       </g>
 
+      {/* At night the paper edge goes night-blue too, so the painting melts into the screen. */}
+      {nightW > 0 && <rect width="2576" height="1449" fill="url(#hw-night)" mask="url(#hw-paper)" opacity={nightW} />}
+
       {/* The sky, behind the roof and the trees. */}
       <g mask="url(#hw-sky)">
         {skyRects(1)}
@@ -261,7 +276,7 @@ export function HouseWeather({ look, visible }: { look: Look | null; visible: Vi
 
       {/* The same sky through the windows. */}
       <g mask="url(#hw-win)">
-        {skyRects(0.85)}
+        {skyRects(0.55)}
         {rainLevel > 0 && (
           <g transform={`skewX(-${lean})`}>
             <g className="hw-fall hw-anim" style={{ animationDuration: "0.55s" }}>

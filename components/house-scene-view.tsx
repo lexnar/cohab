@@ -4,7 +4,7 @@ import "./house-scene.css";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PET_ART } from "./house-scene-art";
-import { HouseWeather, WeatherTag, useWeatherLook, type SceneWeather } from "./house-weather";
+import { HouseWeather, WeatherTag, nightOf, useWeatherLook, type SceneWeather } from "./house-weather";
 
 export type SceneSpot = { x: number; y: number; w: number; h: number; href: string; label: string; card?: string; status?: { text: string; calm: boolean }; big?: boolean; litter?: string };
 
@@ -214,7 +214,7 @@ export function HouseSceneView({ hero = false, coords, spots, pets, washer, drye
   );
 
   return (
-    <div ref={box} className={`housescene${narrow && !portrait ? " pan" : ""}${portrait ? " portrait" : ""}`}>
+    <div ref={box} style={nightOf(look) > 0.5 ? { background: "linear-gradient(#0B1430, #2A3860 70%)" } : undefined} className={`housescene${narrow && !portrait ? " pan" : ""}${portrait ? " portrait" : ""}`}>
       <div ref={pan} className="hs-pan">
       <svg viewBox={viewBox} preserveAspectRatio={portrait ? "xMidYMid meet" : narrow ? "xMinYMid meet" : hero ? "xMidYMin meet" : "xMidYMid slice"} role="group" aria-label="Your house. Tap a pet, a tank, the washer or the cat room.">
         <defs>
