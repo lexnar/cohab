@@ -632,3 +632,10 @@ html[data-cozy="true"] .tweak {
 .househero .housescene.portrait .hs-pan { overflow: hidden; }
 .househero .housescene.portrait { padding-bottom: calc(86px + env(safe-area-inset-bottom)); box-sizing: border-box; }
 .househero:has(.housescene.portrait) .hero-more { display: none; }
+
+/* Home (beta): two full screens, the house and the tasks. A swipe pops all the way to the other
+   one instead of stopping halfway; inside the tasks you scroll freely. */
+html:has(.app.has-hero) { scroll-snap-type: y mandatory; }
+.app.has-hero .househero { scroll-snap-align: start; scroll-snap-stop: always; }
+.app.has-hero .main { scroll-snap-align: start; scroll-snap-stop: always; min-height: 100dvh; box-sizing: border-box; }
+@media (prefers-reduced-motion: no-preference) { html:has(.app.has-hero) { scroll-behavior: smooth; } }
