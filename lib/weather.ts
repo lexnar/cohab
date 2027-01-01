@@ -17,11 +17,16 @@ export type Weather = { place: string; days: Map<string, Day>; now: Now | null; 
 export async function loadWeather(homeId: string): Promise<Weather | null> {
   const supabase = await createClient();
   const { data: h, error } = await supabase.from("homes").select("weather_place, weather_lat, weather_lon").eq("id", homeId).maybeSingle();
-  if (error || !h || h.weather_lat == null || h.weather_lon == null) return null;
+  if (error || !h) return null;
+  // No town picked yet in Calendar settings: use home (West Deptford, NJ) so the house and the
+  // Today card still get real weather.
+  const lat = h.weather_lat ?? 39.8437;
+  const lon = h.weather_lon ?? -75.1838;
+  const place = h.weather_place ?? (h.weather_lat == null ? "West Deptford" : "");
   const base = process.env.WEATHER_URL || "https://api.open-meteo.com/v1/forecast";
   const q = new URLSearchParams({
-    latitude: String(h.weather_lat),
-    longitude: String(h.weather_lon),
+    latitude: String(lat),
+    longitude: String(lon),
     daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset",
     current: "temperature_2m,weather_code,cloud_cover,precipitation,snowfall,wind_speed_10m,snow_depth",
     wind_speed_unit: "mph",
@@ -32,11 +37,15 @@ export async function loadWeather(homeId: string): Promise<Weather | null> {
   try {
     let r = await fetch(`${base}?${q}`, { next: { revalidate: 1800 } });
     if (!r.ok) {
+      console.error("weather: detailed request failed", r.status, (await r.text()).slice(0, 300));
       // If the detailed request is ever refused, fall back to the basic one so the forecast stays.
       q.set("current", "temperature_2m,weather_code");
       q.set("daily", "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max");
       r = await fetch(`${base}?${q}`, { next: { revalidate: 1800 } });
-      if (!r.ok) return null;
+      if (!r.ok) {
+        console.error("weather: basic request failed", r.status);
+        return null;
+      }
     }
     const d = await r.json();
     const days = new Map<string, Day>();
@@ -54,8 +63,9 @@ export async function loadWeather(homeId: string): Promise<Weather | null> {
       ? { temp: Math.round(c.temperature_2m), code: c.weather_code, cloud: c.cloud_cover ?? 0, rain: c.precipitation ?? 0, snow: c.snowfall ?? 0, wind: c.wind_speed_10m ?? 0, snowDepth: c.snow_depth ?? 0 }
       : null;
     const sun = d.daily?.sunrise?.[0] && d.daily?.sunset?.[0] ? { rise: localToEpoch(d.daily.sunrise[0]), set: localToEpoch(d.daily.sunset[0]) } : null;
-    return { place: h.weather_place ?? "", days, now, sun };
-  } catch {
+    return { place, days, now, sun };
+  } catch (e) {
+    console.error("weather: request threw", e);
     return null;
   }
 }
