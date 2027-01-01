@@ -26,9 +26,9 @@ const FLOORS: { name: string; rows: [number, number, number, number][][] }[] = [
   { name: "Main floor", rows: [[[428, 703, 1000, 1042], [1000, 703, 1560, 1042]], [[1560, 703, 2146, 1042], [2146, 680, 2480, 1062]]] },
   { name: "Downstairs", rows: [[[428, 1080, 1010, 1354], [1010, 1080, 1467, 1354]], [[1467, 1080, 1797, 1354], [1797, 1080, 2146, 1354], [118, 762, 412, 1092]]] },
 ];
-type Tile = { sx: number; sy: number; w: number; h: number; dx: number; dy: number };
+type Tile = { sx: number; sy: number; w: number; h: number; dx: number; dy: number; k: number };
 const TILE_LAYOUT = (() => {
-  const PAD = 26, GAP = 14, LABEL = 62;
+  const PAD = 22, GAP = 12, LABEL = 60;
   const rowW = (r: [number, number, number, number][]) => r.reduce((t, [a, , c]) => t + c - a, 0) + GAP * (r.length - 1);
   const W = Math.max(...FLOORS.flatMap((f) => f.rows.map(rowW))) + PAD * 2;
   const tiles: Tile[] = [];
@@ -38,17 +38,20 @@ const TILE_LAYOUT = (() => {
     labels.push({ name: f.name, y });
     y += LABEL;
     for (const r of f.rows) {
-      const rh = Math.max(...r.map(([, b, , d]) => d - b));
-      let x = (W - rowW(r)) / 2;
+      // Every row is scaled to the full width, so no row leaves empty space beside it.
+      const inner = r.reduce((t, [a, , c]) => t + c - a, 0);
+      const k = (W - PAD * 2 - GAP * (r.length - 1)) / inner;
+      const rh = Math.max(...r.map(([, b, , d]) => d - b)) * k;
+      let x = PAD;
       for (const [a, b, c, d] of r) {
-        tiles.push({ sx: a, sy: b, w: c - a, h: d - b, dx: x, dy: y + rh - (d - b) });
-        x += c - a + GAP;
+        tiles.push({ sx: a, sy: b, w: c - a, h: d - b, dx: x, dy: y + rh - (d - b) * k, k });
+        x += (c - a) * k + GAP;
       }
       y += rh + GAP;
     }
-    y += 10;
+    y += 8;
   }
-  return { W, H: y + PAD - 10, tiles, labels };
+  return { W, H: y + PAD, tiles, labels };
 })();
 const PORTRAIT = `0 0 ${TILE_LAYOUT.W} ${TILE_LAYOUT.H}`; // where the phone view opens (living room and front door)
 const GLOWS: [number, number, number][] = [[980, 838, 44], [1135, 728, 38], [1060, 452, 30], [1832, 792, 26], [1868, 792, 26], [1935, 786, 26], [665, 1168, 40], [715, 356, 32], [1945, 378, 30], [1170, 390, 30]];
@@ -246,7 +249,7 @@ export function HouseSceneView({ hero = false, coords, spots, pets, washer, drye
   return (
     <div ref={box} style={nightOf(look) > 0.5 ? { background: "linear-gradient(#0B1430, #2A3860 70%)" } : undefined} className={`housescene${narrow && !portrait ? " pan" : ""}${portrait ? " portrait" : ""}`}>
       <div ref={pan} className="hs-pan">
-      <svg viewBox={viewBox} preserveAspectRatio={portrait ? "xMidYMid meet" : narrow ? "xMinYMid meet" : hero ? "xMidYMin meet" : "xMidYMid slice"} role="group" aria-label="Your house. Tap a pet, a tank, the washer or the cat room.">
+      <svg viewBox={viewBox} style={portrait ? { aspectRatio: `${TILE_LAYOUT.W} / ${TILE_LAYOUT.H}`, height: "auto" } : undefined} preserveAspectRatio={portrait ? "xMidYMin meet" : narrow ? "xMinYMid meet" : hero ? "xMidYMin meet" : "xMidYMid slice"} role="group" aria-label="Your house. Tap a pet, a tank, the washer or the cat room.">
         <defs>
           <radialGradient id="hs-lamp">
             <stop offset="0" stopColor="#FFE7A8" stopOpacity=".75" />
@@ -267,14 +270,14 @@ export function HouseSceneView({ hero = false, coords, spots, pets, washer, drye
             </defs>
             {TILE_LAYOUT.labels.map((l) => (
               <g key={l.name} aria-hidden>
-                <rect x="26" y={l.y} width={l.name.length * 19 + 44} height="48" rx="24" fill="#FFF9EC" stroke="#3a2e25" strokeWidth="3" />
-                <text x="48" y={l.y + 35} fontFamily="'Patrick Hand', Nunito, sans-serif" fontSize="34" fill="#2e241c">{l.name}</text>
+                <rect x="22" y={l.y} width={l.name.length * 19 + 44} height="48" rx="24" fill="#FFF9EC" stroke="#3a2e25" strokeWidth="3" />
+                <text x="44" y={l.y + 35} fontFamily="'Patrick Hand', Nunito, sans-serif" fontSize="34" fill="#2e241c">{l.name}</text>
               </g>
             ))}
             {TILE_LAYOUT.tiles.map((t, i) => (
-              <g key={i} transform={`translate(${t.dx - t.sx} ${t.dy - t.sy})`}>
+              <g key={i} transform={`translate(${t.dx} ${t.dy}) scale(${t.k}) translate(${-t.sx} ${-t.sy})`}>
                 <g clipPath={`url(#hs-tile-${i})`}>{scene}</g>
-                <rect x={t.sx} y={t.sy} width={t.w} height={t.h} rx="14" fill="none" stroke="#3a2e25" strokeWidth="3" aria-hidden />
+                <rect x={t.sx} y={t.sy} width={t.w} height={t.h} rx={14 / t.k} fill="none" stroke="#3a2e25" strokeWidth={3 / t.k} aria-hidden />
               </g>
             ))}
           </>
