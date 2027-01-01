@@ -612,20 +612,20 @@ html[data-cozy="true"] .tweak {
 @media (min-width: 900px) {
   .app.has-hero { padding-left: 0; }
   .hero-more { left: 24px; bottom: 18px; animation: none; transform: none; }
-  /* Big screens on Home: the nav is a slim dock floating on top of the painting, low enough to
-     sit over the lawn, so the house gets the whole screen. */
+  /* Big screens on Home: the nav is a slim column floating at the right edge, over the side yard
+     and patio, so it never covers a room. */
   html[data-cozy="true"] .app.has-hero .nav, .app.has-hero .nav {
-    top: auto; right: auto; left: 50%; bottom: calc(4px + env(safe-area-inset-bottom)); width: auto; transform: translateX(-50%);
-    display: flex; flex-direction: row; align-items: center; gap: 4px; padding: 3px 8px;
+    top: 50%; bottom: auto; left: auto; right: calc(10px + env(safe-area-inset-right)); width: auto; transform: translateY(-50%);
+    display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 6px 4px;
     background-color: color-mix(in srgb, var(--accent) 24%, var(--surface));
     border: 1.5px solid color-mix(in srgb, var(--ink) 45%, transparent);
     border-radius: 20px 24px 19px 25px / 24px 19px 25px 20px;
     box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32), 0 2px 0 color-mix(in srgb, var(--ink) 18%, transparent);
   }
-  .app.has-hero .nav a { min-height: 46px; min-width: 76px; padding: 0 6px; }
+  .app.has-hero .nav a { min-height: 50px; min-width: 66px; padding: 2px 4px; }
   .app.has-hero .nav a svg { width: 23px; height: 23px; }
   .app.has-hero .brand { display: none; }
-  .app.has-hero .switcher { display: flex; flex-direction: row; margin: 0 0 0 6px; padding: 0 0 0 10px; border-top: 0; border-left: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); gap: 6px; }
+  .app.has-hero .switcher { display: flex; flex-direction: column; align-items: center; margin: 4px 0 0; padding: 8px 0 2px; border-left: 0; border-top: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); gap: 6px; }
   .app.has-hero .switcher .face { width: 42px; height: 42px; font-size: 17px; }
   .app.has-hero .switcher .face + .face { margin-top: 0; }
   .app.has-hero .switcher .face span { display: none; }
